@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Snakemake
-        run: pip install -r workflows/snakemake-vllm/requirements.txt snakefmt==2.1.0
+        run: pip install -r workflows/snakemake-vllm/requirements-dev.txt
       - name: Stub apptainer
         # The profile enables Snakemake's Apptainer integration, which checks
         # for the binary even on a dry run. Nothing is executed in CI.

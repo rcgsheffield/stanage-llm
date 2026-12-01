@@ -66,6 +66,11 @@ change:
 
 - `start_ollama.sh` must be **sourced**, not executed — it exports env vars
   and shell functions (`chat`, `stop_ollama`) into the calling shell.
+- Dependency updates: Dependabot (`.github/dependabot.yml`) covers Actions and
+  the pip pins; `.github/workflows/container-images.yml` opens weekly PRs for
+  `OLLAMA_IMAGE`/`VLLM_IMAGE`. It parses the version in the comment above each
+  digest (`(X.Y.Z as of writing)`, `vllm/vllm-openai:vX.Y.Z-cu129`), so keep
+  that wording when editing those comments.
 - Model choice flows through `MODEL`, set in `ollama/config.sh` or overridden via
   env var — don't hardcode a model name in a script.
 

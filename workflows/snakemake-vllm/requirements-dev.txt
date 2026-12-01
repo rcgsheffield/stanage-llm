@@ -1,0 +1,4 @@
+# CI-only linters on top of the controller env. Kept in a requirements file
+# (not inline in the workflow) so Dependabot can keep the pins current.
+-r requirements.txt
+snakefmt==2.1.0
