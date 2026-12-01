@@ -3,10 +3,27 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
     # Conventional-commit prefix so release-please doesn't cut a release.
     commit-message:
       prefix: ci
     groups:
       actions:
         patterns: ['*']
+
+  # Snakemake controller env (requirements.txt) and CI linters
+  # (requirements-dev.txt). `fix` so release-please cuts a patch release and
+  # the archived copy on ORDA picks up the new pins.
+  - package-ecosystem: pip
+    directory: /workflows/snakemake-vllm
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: fix
+      include: scope
+    groups:
+      python:
+        patterns: ['*']
+
+# Container images (OLLAMA_IMAGE, VLLM_IMAGE) live in shell config files that
+# Dependabot can't parse; .github/workflows/container-images.yml covers them.
