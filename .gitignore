@@ -12,3 +12,7 @@ __pycache__/
 
 # Snakemake bookkeeping (locks, job metadata)
 .snakemake/
+
+# Claude Code local state (per-user worktrees and settings; project settings.json stays shareable)
+.claude/worktrees/
+.claude/settings.local.json
