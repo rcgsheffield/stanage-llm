@@ -12,12 +12,15 @@
 
 Worked, copy-paste examples for running open-weight large language models
 (Llama, Qwen, Mistral, gpt-oss, …) on the University of Sheffield's
-**[Stanage](https://docs.hpc.shef.ac.uk/en/latest/stanage/index.html)** HPC
-cluster.
+**[Stanage](https://docs.hpc.shef.ac.uk/en/latest/stanage/index.html)**
+High-Performance Computing (HPC) cluster.
 
-The hard part isn't the model — it's the HPC mechanics (SLURM, GPUs,
+This repository contains provides a starting point to solve HPC mechanics (SLURM, GPUs,
 containers, where multi-GB weights are allowed to live). Each example here
 handles those for one way of working, so you can start from something that runs.
+
+> [!NOTE]
+> Please read the official [Stanage supercomputer documentation](https://docs.hpc.shef.ac.uk/en/latest/index.html#gsc.tab=0).
 
 > [!CAUTION]
 > **The HPC service must not be used to store or process any restricted or
