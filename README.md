@@ -20,7 +20,9 @@ containers, where multi-GB weights are allowed to live). Each example here
 handles those for one way of working, so you can start from something that runs.
 
 > [!NOTE]
-> Please read the official [Stanage supercomputer documentation](https://docs.hpc.shef.ac.uk/en/latest/index.html#gsc.tab=0).
+> Please read the official [Stanage supercomputer documentation](https://docs.hpc.shef.ac.uk/en/latest/index.html#gsc.tab=0)
+> which is part of the [HPC facilities](https://students.sheffield.ac.uk/it-services/research/hpc-facilities)
+> provided by the Research Computing Support Service via [Research & Innovation IT](https://students.sheffield.ac.uk/it-services/research).
 
 > [!CAUTION]
 > **The HPC service must not be used to store or process any restricted or
