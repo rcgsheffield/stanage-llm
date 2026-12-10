@@ -15,7 +15,7 @@ Worked, copy-paste examples for running open-weight large language models
 **[Stanage](https://docs.hpc.shef.ac.uk/en/latest/stanage/index.html)**
 High-Performance Computing (HPC) cluster.
 
-This repository contains provides a starting point to solve HPC mechanics (SLURM, GPUs,
+This repository provides a starting point to solve HPC mechanics (SLURM, GPUs,
 containers, where multi-GB weights are allowed to live). Each example here
 handles those for one way of working, so you can start from something that runs.
 
