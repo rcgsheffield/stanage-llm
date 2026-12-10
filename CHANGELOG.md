@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/rcgsheffield/stanage-llm/compare/v0.2.0...v0.2.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** bump container images ([#65](https://github.com/rcgsheffield/stanage-llm/issues/65)) ([f920ff0](https://github.com/rcgsheffield/stanage-llm/commit/f920ff0621732dac2ea8acf659dfb3c31ca38018))
+* **deps:** bump snakemake ([#64](https://github.com/rcgsheffield/stanage-llm/issues/64)) ([a44486a](https://github.com/rcgsheffield/stanage-llm/commit/a44486a004c0b75a18fc18a3923cd4ee0c36f4c9))
+
 ## [0.2.0](https://github.com/rcgsheffield/stanage-llm/compare/v0.1.3...v0.2.0) (2026-12-01)
 
 
