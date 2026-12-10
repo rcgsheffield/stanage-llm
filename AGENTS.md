@@ -6,8 +6,9 @@ A set of minimal, copy-paste examples for running open-weight LLMs (Llama,
 Qwen, Mistral, gpt-oss, …) on the University of Sheffield's Stanage HPC
 cluster. Each example handles the HPC mechanics (SLURM, GPUs, containers,
 fastdata placement) for one way of working: `ollama/` (interactive server and
-simple batch job) and `workflows/` (workflow engines: Snakemake + vLLM now,
-Nextflow / CWL later). The top-level README holds only general information.
+simple batch job), `vllm-server/` (job-scoped vLLM OpenAI-compatible server for
+agents, multi-turn and eval harnesses) and `workflows/` (workflow engines:
+Snakemake + vLLM now, Nextflow / CWL later). The top-level README holds only general information.
 
 ## HPC usage
 
@@ -18,16 +19,24 @@ Always search this website for authoritative instructions on using the task sche
 
 ```
 README.md                  general HPC-LLM info only (no example-specific material)
-common/common.sh           shared: fastdata paths, Apptainer cache, SLURM-job check
+common/common.sh           shared: fastdata paths, Apptainer cache, SLURM-job check, free-port picker
+common/vllm.sh             shared by the vLLM examples: image pin, torchcodec overlay, HF_HOME,
+                           Python module, setup helpers (_vllm_prepare_dirs/_pull_image/...)
+common/download_model.py   shared: HF snapshot download pinned to a commit SHA (runs in VLLM_SIF)
 common/data/prompts.jsonl  shared sample prompts
 ollama/                    Ollama example: README.md, config.sh (sourced by the scripts),
                            scripts/{00_setup,start_ollama,stop_ollama}.sh, examples/ (API client, batch job)
+vllm-server/               config.sh, run_with_server.sbatch (GPU job), scripts/{setup,download_model,
+                           with_server}.sh (server lifetime = one command), examples/ (stdlib
+                           multi_turn.py / tool_agent.py via oai_client.py, lm_eval.sbatch)
 workflows/README.md        conventions for workflow-engine examples
 workflows/snakemake-vllm/  Snakemake (SLURM plugin) + vLLM offline engine, one GPU job per shard;
                            config.sh, run_workflow.sbatch, every rule runs in the pinned VLLM_IMAGE SIF
 ```
 
 Each example owns its config, scripts and README and depends only on `common/`.
+The vLLM examples share one image, overlay, weights cache and `vllm/` fastdata
+directory via `common/vllm.sh`.
 Scripts and `sbatch` files are submitted from the repo root.
 
 ## Key Tooling
@@ -69,10 +78,17 @@ change:
 - Dependency updates: Dependabot (`.github/dependabot.yml`) covers Actions and
   the pip pins; `.github/workflows/container-images.yml` opens weekly PRs for
   `OLLAMA_IMAGE`/`VLLM_IMAGE`. It parses the version in the comment above each
-  digest (`(X.Y.Z as of writing)`, `vllm/vllm-openai:vX.Y.Z-cu129`), so keep
-  that wording when editing those comments.
-- Model choice flows through `MODEL`, set in `ollama/config.sh` or overridden via
-  env var — don't hardcode a model name in a script.
+  digest (`(X.Y.Z as of writing)` in `ollama/config.sh`,
+  `vllm/vllm-openai:vX.Y.Z-cu129` in `common/vllm.sh`), so keep that wording
+  when editing those comments.
+- Model choice flows through `MODEL`, set in `ollama/config.sh` /
+  `vllm-server/config.sh` or overridden via env var — don't hardcode a model
+  name in a script.
+- `vllm-server/scripts/with_server.sh` passes the API key only via
+  `APPTAINERENV_VLLM_API_KEY` (never argv, which `ps` shows to other users).
+  It can be smoke-tested off Stanage with `STANAGE_ALLOW_NO_SLURM=1`, a
+  patched `PARSCRATCH` and a stub `apptainer` that runs a fake `/health` +
+  `/v1/chat/completions` server.
 
 ## Releases
 

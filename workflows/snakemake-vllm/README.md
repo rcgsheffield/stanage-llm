@@ -31,6 +31,12 @@ Instead, each GPU job loads the model **once** and pushes thousands of prompts
 through vLLM's offline `LLM` engine. The load time is a small fixed cost per
 shard, and the GPU is released the moment the shard finishes.
 
+If each prompt depends on earlier responses (agents, multi-turn
+conversations, evaluation harnesses), or your code already talks to an
+OpenAI-compatible API, use [`vllm-server/`](../../vllm-server/README.md)
+instead: it runs a server whose lifetime is one batch job, with an API key,
+so it avoids the problems above.
+
 ## How it works
 
 ```mermaid
@@ -60,7 +66,7 @@ flowchart LR
 - **infer** is the only rule submitted to SLURM: one GPU job per shard
   ([`scripts/infer.py`](scripts/infer.py)).
 - **Every rule runs inside one pinned container**, the vLLM image set by
-  `VLLM_IMAGE` in [`config.sh`](config.sh), so the whole run uses
+  `VLLM_IMAGE` in [`common/vllm.sh`](../../common/vllm.sh), so the whole run uses
   a fixed software stack.
 - Changing the model, sampling or vLLM settings re-runs the affected shards.
   Unchanged, finished shards are never redone.
@@ -78,10 +84,10 @@ sbatch --mem=16G --cpus-per-task=4 --time=03:00:00 \
 
 This pulls the vLLM image to `/mnt/parscratch/users/$USER/vllm/vllm.sif`. It
 also creates a Python virtual environment with Snakemake and its SLURM
-plugin, using the cluster's `Anaconda3` module and `venv` (the `Python` modules crash on the AMD GPU nodes, see `workflows/snakemake-vllm/config.sh`), as the
+plugin, using the cluster's `Anaconda3` module and `venv` (the `Python` modules crash on the AMD GPU nodes, see [`common/vllm.sh`](../../common/vllm.sh)), as the
 [Stanage Python docs](https://docs.hpc.shef.ac.uk/en/latest/stanage/software/apps/python.html)
 recommend. The module is `VLLM_PYTHON_MODULE` in
-[`config.sh`](config.sh). A venv is tied to the Python that built
+[`common/vllm.sh`](../../common/vllm.sh). A venv is tied to the Python that built
 it, so if you change that module, delete `/mnt/parscratch/users/$USER/vllm/env`
 and re-run setup.
 
@@ -206,7 +212,7 @@ results.
 The pinned image ships a `torchcodec` built for CUDA 13, which cannot load in a
 CUDA 12.9 image, so `import vllm` fails (`libnvrtc.so.13: cannot open shared
 object file`). Setup therefore installs a CUDA 12.9 `torchcodec`
-(`VLLM_TORCHCODEC_SPEC` in [`config.sh`](config.sh); a few MB)
+(`VLLM_TORCHCODEC_SPEC` in [`common/vllm.sh`](../../common/vllm.sh); a few MB)
 into `/mnt/parscratch/users/$USER/vllm/pylibs`, and every rule puts that
 directory first on `PYTHONPATH`. Remove the overlay when a newer image no longer
 needs it (check `import torchcodec` inside the image).
@@ -233,8 +239,10 @@ vllm/
 huggingface/                 # model weights (HF_HOME), shared across runs
 ```
 
-Variables set in [`config.sh`](config.sh) (override by exporting
-before submitting): `VLLM_DIR`, `VLLM_SIF`, `VLLM_IMAGE`, `VLLM_ENV`,
+Variables (override by exporting before submitting): `VLLM_ENV` is set in
+[`config.sh`](config.sh); the rest are shared with
+[`vllm-server/`](../../vllm-server/README.md) and set in
+[`common/vllm.sh`](../../common/vllm.sh): `VLLM_DIR`, `VLLM_SIF`, `VLLM_IMAGE`,
 `VLLM_PYTHON_MODULE`, `VLLM_OVERLAY_DIR`, `VLLM_TORCHCODEC_SPEC`,
 `VLLM_TORCHCODEC_INDEX`, `HF_HOME`, and for setup only `VLLM_PULL_TMPDIR`,
 `VLLM_MKSQUASHFS_MEM` (default `4G`) and `VLLM_MKSQUASHFS_PROCS` (default `2`).
@@ -257,7 +265,7 @@ before submitting): `VLLM_DIR`, `VLLM_SIF`, `VLLM_IMAGE`, `VLLM_ENV`,
 
 ## Upgrading vLLM
 
-Change `VLLM_IMAGE` in [`config.sh`](config.sh) to a newer
+Change `VLLM_IMAGE` in [`common/vllm.sh`](../../common/vllm.sh) to a newer
 digest from [Docker Hub](https://hub.docker.com/r/vllm/vllm-openai/tags), delete
 `/mnt/parscratch/users/$USER/vllm/vllm.sif`, and re-run setup. The default is
 a `-cu129` (CUDA 12.9) build, chosen because it runs on a wider range of host
