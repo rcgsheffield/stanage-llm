@@ -147,7 +147,7 @@ rule download_model:
     log:
         f"{RUN}/logs/download_model.log",
     params:
-        script=SCRIPTS / "download_model.py",
+        script=REPO / "common" / "download_model.py",
         model=config["model"],
         revision=config["revision"],
     shell:

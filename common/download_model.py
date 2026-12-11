@@ -4,9 +4,11 @@
 Usage:
     python3 download_model.py MODEL_ID REVISION OUT.json
 
-Runs inside the vLLM container (which ships huggingface_hub) in the CPU
-controller job, so the GPU jobs never touch the network: they run with
-HF_HUB_OFFLINE=1 and load the exact commit written to OUT.json.
+Shared by the vLLM examples. Runs inside the vLLM container (which ships
+huggingface_hub) in a CPU job -- the Snakemake controller, or
+vllm-server/scripts/download_model.sh -- so the GPU jobs never touch the
+network: they run with HF_HUB_OFFLINE=1 and load the exact commit written to
+OUT.json.
 
 Already-downloaded files are skipped, so re-running is cheap. Gated models
 need HF_TOKEN set in the environment; it is read by huggingface_hub and never

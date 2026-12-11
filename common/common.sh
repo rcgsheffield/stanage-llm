@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Settings shared by the Ollama and vLLM setups. Sourced by ollama/config.sh
-# and workflows/snakemake-vllm/config.sh -- you normally never source this directly.
+# Settings shared by every example. Sourced by ollama/config.sh and
+# common/vllm.sh -- you normally never source this directly.
 
 # --- Where everything lives -------------------------------------------------
 # Fastdata (/mnt/parscratch) has no quota, is fast (Lustre), and is reachable
@@ -35,4 +35,20 @@ _check_running_in_slurm_job() {
   echo "         $hint" >&2
   echo "       Set STANAGE_ALLOW_NO_SLURM=1 to override (e.g. local testing)." >&2
   return 1
+}
+
+# Print a free TCP port on 127.0.0.1, chosen by the OS. Used by the Ollama
+# and vLLM server scripts so two jobs co-scheduled on the same physical node
+# (Stanage doesn't guarantee exclusive node allocation) don't collide on a
+# fixed port. This is collision AVOIDANCE only, not a security boundary: a
+# random port doesn't stop a co-located user from finding it, since a
+# loopback port scan takes seconds. See "Security" in README.md.
+_stanage_pick_free_port() {
+  python3 - <<'PY'
+import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+s.bind(("127.0.0.1", 0))
+print(s.getsockname()[1])
+s.close()
+PY
 }

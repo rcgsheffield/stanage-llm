@@ -40,21 +40,9 @@ export OLLAMA_IMAGE="docker://ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f
 # service must not be used for restricted or sensitive data at all -- no
 # setting here changes that. See "Security" in README.md.
 #
-# The port is picked per job by asking the OS for a free loopback port,
-# rather than hardcoded, so two jobs co-scheduled on the same physical node
-# (Stanage doesn't guarantee exclusive node allocation) don't collide on a
-# fixed port. This is collision AVOIDANCE only, not a security boundary --
-# see "Security" in README.md: a random port doesn't stop a co-located user
-# from finding it, since a loopback port scan takes seconds.
-_stanage_pick_free_port() {
-  python3 - <<'EOF'
-import socket
-s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-s.bind(("127.0.0.1", 0))
-print(s.getsockname()[1])
-s.close()
-EOF
-}
+# The port is picked per job by asking the OS for a free loopback port
+# (_stanage_pick_free_port in common/common.sh) rather than hardcoded -- see
+# the comment there for why, and what it does NOT protect against.
 
 if [[ -z "${OLLAMA_HOST:-}" ]]; then
   if command -v python3 >/dev/null 2>&1; then
@@ -66,7 +54,6 @@ if [[ -z "${OLLAMA_HOST:-}" ]]; then
   fi
   export OLLAMA_HOST="127.0.0.1:${_stanage_port}"
 fi
-unset -f _stanage_pick_free_port
 unset _stanage_port
 
 # Refuse (or, with an explicit opt-in, warn and continue) if OLLAMA_HOST has

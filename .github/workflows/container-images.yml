@@ -1,7 +1,7 @@
 name: Container image updates
 
 # Dependabot can't see the digest-pinned images in ollama/config.sh and
-# workflows/snakemake-vllm/config.sh, so check Docker Hub weekly and open a PR
+# common/vllm.sh, so check Docker Hub weekly and open a PR
 # when a newer stable release is out. These PRs are NOT auto-merged: a new
 # image can only be tested on Stanage GPU nodes.
 
@@ -45,6 +45,6 @@ jobs:
             1. Delete the old SIF so setup re-pulls it (`$OLLAMA_SIF` / `$VLLM_SIF`).
             2. Run the example's setup script and a small job end to end.
             3. For vLLM, check whether the torchcodec overlay in
-               `workflows/snakemake-vllm/config.sh` is still needed.
+               `common/vllm.sh` is still needed.
 
             Opened automatically by `.github/workflows/container-images.yml`.

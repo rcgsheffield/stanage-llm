@@ -23,8 +23,15 @@ jobs:
         uses: lycheeverse/lychee-action@v2.9.0
         with:
           # --exclude-all-private skips localhost / private-IP examples
-          # (e.g. the Ollama server on a compute node).
-          args: --no-progress --exclude-all-private --max-retries 3 '**/*.md'
+          # (e.g. the Ollama server on a compute node). --accept adds 429 so
+          # rate limiting (e.g. docs.vllm.ai) doesn't fail the check. The
+          # --exclude skips this repo's own commit links, which release-please
+          # writes into CHANGELOG.md and GitHub intermittently answers with 504.
+          args: >-
+            --no-progress --exclude-all-private --max-retries 3
+            --accept '200..=299,429'
+            --exclude '^https://github\.com/rcgsheffield/stanage-llm/commit/'
+            '**/*.md'
           fail: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
