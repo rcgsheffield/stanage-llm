@@ -129,7 +129,9 @@ _vllm_pull_image() {
     APPTAINER_MKSQUASHFS_PROCS="${VLLM_MKSQUASHFS_PROCS:-2}" \
     APPTAINER_TMPDIR="$pull_tmp" \
       apptainer pull --disable-cache "$VLLM_SIF.partial" "$VLLM_IMAGE" || return 1
-    mv "$VLLM_SIF.partial" "$VLLM_SIF"
+    # Explicit `|| return 1`: callers run this as `_vllm_pull_image || exit 1`,
+    # which turns off errexit inside the function.
+    mv "$VLLM_SIF.partial" "$VLLM_SIF" || return 1
     echo "==> Image saved to $VLLM_SIF"
   fi
   echo "==> vLLM version in image:"

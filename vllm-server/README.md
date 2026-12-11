@@ -151,7 +151,9 @@ Things to know:
   as the examples do with `--out`. Then a resubmitted job carries on where
   the last one stopped. The job asks SLURM for `SIGTERM` 2 minutes before
   the walltime (`--signal=B:TERM@120`) and passes it on to your command,
-  so it can finish in-flight work.
+  so it can finish in-flight work. Your command has `VLLM_SERVER_DRIVER_GRACE`
+  (60) seconds to exit before it is killed, leaving time to stop the server
+  and write `run_metadata.json`.
 - **Exit code.** The job exits with your command's exit code, so
   `--mail-type=FAIL` and `sacct` reflect whether your script succeeded.
 
@@ -230,7 +232,8 @@ cat /mnt/parscratch/users/$USER/vllm/server-runs/<jobid>_*/multi_turn.jsonl > re
 ```
 
 The examples read `SLURM_ARRAY_TASK_ID` / `SLURM_ARRAY_TASK_COUNT` and each
-task writes to its own `RUN_DIR`. Your own driver can do the same. For a
+task writes to its own `RUN_DIR`. The array must be contiguous (`0-3`, not
+`0-6:2` or `1,3,5`); otherwise pass `--shard-index` and `--num-shards` yourself. Your own driver can do the same. For a
 large dataset of *independent* prompts,
 [`snakemake-vllm`](../workflows/snakemake-vllm/README.md) is the better tool.
 
@@ -245,6 +248,7 @@ Set in [`config.sh`](config.sh); override any of them by exporting before `sbatc
 | `VLLM_SERVER_MAX_MODEL_LEN` | 8192 | Context length (prompt + completion) |
 | `VLLM_SERVER_GPU_MEM_UTIL` | 0.90 | Fraction of GPU memory vLLM takes |
 | `VLLM_SERVER_STARTUP_TIMEOUT` | 1800 | Seconds to wait for `/health` |
+| `VLLM_SERVER_DRIVER_GRACE` | 60 | Seconds your command gets to exit after `SIGTERM` before it is killed |
 | `VLLM_TOOL_PARSER` | auto | See [Tool calling](#tool-calling) |
 | `VLLM_SERVE_EXTRA_ARGS` | empty | Extra `vllm serve` flags, e.g. `--max-num-seqs 512` |
 

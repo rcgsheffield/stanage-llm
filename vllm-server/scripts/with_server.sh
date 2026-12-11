@@ -183,15 +183,32 @@ on_exit() {
 # SIGTERM arrives on `scancel` and, with `#SBATCH --signal=B:TERM@120`, two
 # minutes before the walltime. Pass it on to the driver so it can stop
 # cleanly (examples/*.py append each result as it finishes, so nothing done
-# is lost), then exit; on_exit stops the server.
+# is lost), but kill it after VLLM_SERVER_DRIVER_GRACE seconds so there is
+# still time to stop the server and write run_metadata.json before SLURM
+# kills the job. Then exit with the driver's code; on_exit stops the server.
 on_signal() {
+  trap '' TERM INT
   echo "==> Received termination signal; stopping driver and server" >&2
   if [[ -n "$DRIVER_PID" ]]; then
-    kill -TERM "$DRIVER_PID" 2>/dev/null || true
-    wait "$DRIVER_PID" 2>/dev/null || true
+    kill -TERM -- "-$DRIVER_PID" 2>/dev/null || true
+    local waited=0
+    while kill -0 "$DRIVER_PID" 2>/dev/null && (( waited < VLLM_SERVER_DRIVER_GRACE )); do
+      sleep 1
+      waited=$((waited + 1))
+    done
+    if kill -0 "$DRIVER_PID" 2>/dev/null; then
+      echo "==> Driver still running after ${VLLM_SERVER_DRIVER_GRACE}s; killing it" >&2
+      kill -KILL -- "-$DRIVER_PID" 2>/dev/null || true
+    fi
+    DRIVER_RC=0
+    wait "$DRIVER_PID" 2>/dev/null || DRIVER_RC=$?
+    # Anything the command left behind in its group.
+    kill -KILL -- "-$DRIVER_PID" 2>/dev/null || true
+    DRIVER_PID=""
   fi
-  DRIVER_RC=143
-  exit 143
+  # No driver yet (signal during server startup): DRIVER_RC stays empty, so
+  # run_metadata.json records driver_exit_code: null.
+  exit "${DRIVER_RC:-143}"
 }
 trap on_exit EXIT
 trap on_signal TERM INT
@@ -239,8 +256,10 @@ export OPENAI_BASE_URL="http://127.0.0.1:$PORT/v1"
 export OPENAI_API_KEY="$API_KEY"
 export MODEL RUN_DIR
 echo "==> Running: ${DRIVER_ARGV[*]}"
-# In the background + `wait`, so the TERM trap can run while it works.
-"${DRIVER_ARGV[@]}" &
+# In the background + `wait`, so the TERM trap can run while it works; in
+# its own process group (setsid, like the server), so on_signal reaches any
+# processes the command starts, e.g. a `bash -c` wrapper's children.
+setsid "${DRIVER_ARGV[@]}" &
 DRIVER_PID=$!
 DRIVER_RC=0
 wait "$DRIVER_PID" || DRIVER_RC=$?

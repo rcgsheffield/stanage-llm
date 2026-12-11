@@ -54,7 +54,10 @@ export LM_EVAL_CONCURRENCY="${LM_EVAL_CONCURRENCY:-32}"
 
 # Single-quoted on purpose: OPENAI_BASE_URL, MODEL and RUN_DIR only exist
 # once with_server.sh has started the server, so the inner shell expands
-# them. lm-eval reads the API key from OPENAI_API_KEY itself.
+# them. The per-job API key stays off argv: in lm-eval 0.4.13,
+# local-chat-completions reads OPENAI_API_KEY from the environment
+# (LocalCompletionsAPI.api_key) and sends it as "Authorization: Bearer ...".
+# Re-check this if you bump the lm-eval pin.
 exec bash vllm-server/scripts/with_server.sh -- bash -c '
   args=(
     --model local-chat-completions

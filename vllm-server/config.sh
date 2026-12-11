@@ -33,6 +33,10 @@ export VLLM_SERVER_GPU_MEM_UTIL="${VLLM_SERVER_GPU_MEM_UTIL:-0.90}"
 # reading the weights from fastdata and compiling CUDA graphs: about 1-3 min
 # for a 7B model, longer for 32B+ or on a cold cache.
 export VLLM_SERVER_STARTUP_TIMEOUT="${VLLM_SERVER_STARTUP_TIMEOUT:-1800}"
+# Seconds your command gets to exit after SIGTERM (scancel, or the walltime
+# warning) before it is killed. This plus up to 30 s to stop the server must
+# fit inside the 120 s of `--signal=B:TERM@120` in run_with_server.sbatch.
+export VLLM_SERVER_DRIVER_GRACE="${VLLM_SERVER_DRIVER_GRACE:-60}"
 # Tool-calling parser for OpenAI-style `tools=[...]` requests. Left empty it
 # is chosen from the model name (see _vllm_tool_parser_for below); set it to
 # "none" to turn tool calling off, or to any parser vLLM knows

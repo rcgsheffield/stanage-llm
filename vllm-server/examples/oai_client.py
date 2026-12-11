@@ -12,6 +12,7 @@ vllm-server/scripts/with_server.sh: OPENAI_BASE_URL, OPENAI_API_KEY, MODEL.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import signal
@@ -27,6 +28,11 @@ from pathlib import Path
 # Set by SIGTERM (scancel, or the walltime warning): workers stop starting new
 # records, in-flight ones finish and are written, then the run exits.
 STOP = threading.Event()
+
+
+class Stopped(Exception):
+    """Raised by chat() once STOP is set, so a multi-turn record in flight
+    stops at its next turn instead of running every remaining turn."""
 
 
 def _env(name: str) -> str:
@@ -46,6 +52,8 @@ def chat(messages: list, *, retries: int = 3, timeout: float = 600, **params) ->
     Connection errors and 5xx responses are retried with backoff; 4xx errors
     (a bad request) are raised immediately.
     """
+    if STOP.is_set():
+        raise Stopped
     url = _env("OPENAI_BASE_URL").rstrip("/") + "/chat/completions"
     body = json.dumps({"model": _env("MODEL"), "messages": messages, **params}).encode()
     headers = {
@@ -61,10 +69,14 @@ def chat(messages: list, *, retries: int = 3, timeout: float = 600, **params) ->
             detail = e.read().decode(errors="replace")[:500]
             if e.code < 500 or attempt == retries:
                 raise RuntimeError(f"HTTP {e.code}: {detail}") from None
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
+        # OSError covers URLError, connection errors and read timeouts
+        # (socket.timeout is not a TimeoutError before Python 3.10);
+        # HTTPException covers e.g. IncompleteRead.
+        except (OSError, http.client.HTTPException):
             if attempt == retries:
                 raise
-        time.sleep(2**attempt)
+        if STOP.wait(2**attempt):
+            raise Stopped
     raise AssertionError("unreachable")
 
 
@@ -85,13 +97,23 @@ def add_common_args(parser: argparse.ArgumentParser, default_input: str, name: s
     # come from SLURM, so `sbatch --array=0-3 ...` needs no extra flags.
     task = os.environ.get("SLURM_ARRAY_TASK_ID")
     task_min = os.environ.get("SLURM_ARRAY_TASK_MIN", "0")
+    # The defaults assume a contiguous array (--array=0-N or 1-N); for a
+    # stepped or listed one, pass both flags yourself.
     parser.add_argument("--shard-index", type=int,
-                        default=int(task) - int(task_min) if task else 0)
+                        default=int(task) - int(task_min) if task else 0,
+                        help="This task's shard, 0..num-shards-1 (default: from "
+                             "SLURM_ARRAY_TASK_ID - SLURM_ARRAY_TASK_MIN)")
     parser.add_argument("--num-shards", type=int,
-                        default=int(os.environ.get("SLURM_ARRAY_TASK_COUNT", "1")))
+                        default=int(os.environ.get("SLURM_ARRAY_TASK_COUNT", "1")),
+                        help="Total shards (default: SLURM_ARRAY_TASK_COUNT, or 1). "
+                             "Job arrays must be contiguous, e.g. --array=0-3")
 
 
 def load_records(path: str, shard_index: int, num_shards: int) -> list:
+    if num_shards < 1 or not 0 <= shard_index < num_shards:
+        sys.exit(f"shard index {shard_index} is not in 0..{num_shards - 1}. Job arrays "
+                 "must be contiguous (e.g. --array=0-3); otherwise pass --shard-index "
+                 "and --num-shards yourself.")
     records = []
     with open(path, encoding="utf-8") as f:
         for lineno, line in enumerate(f, 1):
@@ -114,6 +136,8 @@ def done_ids(path: str) -> set:
                 try:
                     ids.add(str(json.loads(line)["id"]))
                 except (ValueError, KeyError):
+                    # Truncated or malformed line: leave the id out so the
+                    # record is redone.
                     pass
     return ids
 
@@ -146,6 +170,8 @@ def run_all(records: list, fn: Callable[[dict], dict], out_path: str, concurrenc
             rec = futures[fut]
             try:
                 result = fut.result()
+            except Stopped:  # stopped mid-record by SIGTERM; a rerun redoes it
+                continue
             except Exception as e:  # noqa: BLE001 -- report and keep going
                 failed += 1
                 print(f"[{rec['id']}] FAILED: {e}", file=sys.stderr, flush=True)

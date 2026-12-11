@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import math
 import operator
 import sys
 
@@ -56,6 +57,11 @@ TOOLS = [
 # --- The tool -------------------------------------------------------------------
 # Model output is untrusted input: never pass it to eval(). This walks the
 # parsed expression and allows only numbers and arithmetic operators.
+# Largest magnitude any step may produce. Without it, nested powers such as
+# ((9**99)**99)**99 fit in 200 characters but build integers with millions
+# of digits and stall or exhaust the driver.
+_MAX_ABS = 1e300
+
 _OPS = {
     ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
     ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
@@ -71,9 +77,15 @@ def _eval(node: ast.AST) -> float:
         return _OPS[type(node.op)](_eval(node.operand))
     if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
         left, right = _eval(node.left), _eval(node.right)
-        if isinstance(node.op, ast.Pow) and abs(right) > 100:
+        if isinstance(node.op, ast.Pow) and (
+            abs(right) > 100
+            or (abs(left) > 1 and abs(right) * math.log10(abs(left)) > math.log10(_MAX_ABS))
+        ):
             raise ValueError("exponent too large")
-        return _OPS[type(node.op)](left, right)
+        result = _OPS[type(node.op)](left, right)
+        if abs(result) > _MAX_ABS:
+            raise ValueError("result too large")
+        return result
     raise ValueError(f"unsupported expression element: {type(node).__name__}")
 
 
@@ -114,11 +126,20 @@ def run_agent(rec: dict, max_steps: int, max_tokens: int, temperature: float) ->
             break
         for call in calls:
             tool_calls += 1
-            fn = TOOL_FUNCTIONS.get(call["function"]["name"])
+            # A parser can return a malformed call: answer it with an error
+            # the model can see, as for an unknown tool, rather than failing
+            # the whole record.
+            if not isinstance(call, dict):
+                call = {}
+            func = call.get("function")
+            if not isinstance(func, dict):
+                func = {}
+            name = func.get("name")
+            fn = TOOL_FUNCTIONS.get(name) if isinstance(name, str) else None
             try:
-                args = json.loads(call["function"].get("arguments") or "{}")
-                result = fn(args) if fn else f"error: unknown tool {call['function']['name']}"
-            except (ValueError, AttributeError) as e:
+                args = json.loads(func.get("arguments") or "{}")
+                result = fn(args) if fn else f"error: unknown tool {name!r}"
+            except (ValueError, TypeError, AttributeError) as e:
                 result = f"error: bad arguments: {e}"
             messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": result})
     else:
