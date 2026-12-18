@@ -25,5 +25,17 @@ updates:
       python:
         patterns: ['*']
 
+  # lm-evaluation-harness client for vllm-server/examples/lm_eval.sbatch.
+  - package-ecosystem: pip
+    directory: /vllm-server
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: fix
+      include: scope
+    groups:
+      python:
+        patterns: ['*']
+
 # Container images (OLLAMA_IMAGE, VLLM_IMAGE) live in shell config files that
 # Dependabot can't parse; .github/workflows/container-images.yml covers them.

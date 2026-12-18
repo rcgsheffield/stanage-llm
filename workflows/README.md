@@ -14,7 +14,9 @@ Read the [top-level README](../README.md) first, especially
 | `cwl-*/` | Common Workflow Language | — | Not yet written |
 
 For trying models, interactive chat or small batches, the
-[Ollama example](../ollama/README.md) is simpler.
+[Ollama example](../ollama/README.md) is simpler. For agents, multi-turn
+conversations or code that already talks to an OpenAI-compatible API, see
+[`vllm-server/`](../vllm-server/README.md).
 
 ## Conventions for a workflow example
 
@@ -26,6 +28,8 @@ For trying models, interactive chat or small batches, the
   [`common/data/prompts.jsonl`](../common/data/prompts.jsonl).
 - Every step runs inside a pinned Apptainer image, and everything large lives
   on fastdata under `/mnt/parscratch/users/$USER/<backend>/`.
-- Settings shared by several engines (for example the vLLM image and Hugging
-  Face cache) should move into a common file in this directory only once a
-  second engine needs them.
+- Settings shared by every vLLM example (the image, torchcodec overlay,
+  Hugging Face cache, setup helpers) live in
+  [`common/vllm.sh`](../common/vllm.sh), and the model download script in
+  [`common/download_model.py`](../common/download_model.py). Source the
+  former from the example's `config.sh` rather than copying them.

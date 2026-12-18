@@ -12,6 +12,7 @@ import os
 import shlex
 import subprocess
 from pathlib import Path
+from snakemake.logging import logger
 
 
 configfile: Path(workflow.basedir) / "config.yaml"
@@ -35,6 +36,24 @@ VLLM_DIR = require_env("VLLM_DIR")
 VLLM_SIF = require_env("VLLM_SIF")
 HF_HOME = require_env("HF_HOME")
 OVERLAY = require_env("VLLM_OVERLAY_DIR")
+
+# setup.sh records the image reference it pulled next to the SIF (see
+# _vllm_sif_status in common/vllm.sh). Refuse a SIF from another pin, so the
+# container_image in the results is what actually ran.
+_sif_source = Path(f"{VLLM_SIF}.source")
+_pinned_image = os.environ.get("VLLM_IMAGE")
+if _sif_source.is_file() and os.access(_sif_source, os.R_OK):
+    _pulled = _sif_source.read_text(encoding="utf-8").strip()
+    if _pinned_image and _pulled != _pinned_image:
+        raise WorkflowError(
+            f"{VLLM_SIF} was pulled from {_pulled}, not the pinned VLLM_IMAGE "
+            f"{_pinned_image}. Re-run scripts/setup.sh to pull it."
+        )
+elif Path(VLLM_SIF).is_file():
+    logger.warning(
+        f"Can't verify {VLLM_SIF} matches VLLM_IMAGE (pulled before setup "
+        "recorded its source). Delete it and re-run setup to be sure."
+    )
 
 RUN = f"{VLLM_DIR}/runs/{config['run_name']}"
 
@@ -139,15 +158,15 @@ rule all:
 
 
 # Runs in the CPU controller job, never on a GPU: the GPU jobs then load the
-# pinned commit from $HF_HOME fully offline. HF_TOKEN, if you set one for a
-# gated model, is inherited from your environment and never logged.
+# pinned commit from $HF_HOME fully offline. For a gated model, the token in
+# $HF_HOME/token (see README.md) is read by huggingface_hub and never logged.
 rule download_model:
     output:
         f"{RUN}/model.json",
     log:
         f"{RUN}/logs/download_model.log",
     params:
-        script=SCRIPTS / "download_model.py",
+        script=REPO / "common" / "download_model.py",
         model=config["model"],
         revision=config["revision"],
     shell:

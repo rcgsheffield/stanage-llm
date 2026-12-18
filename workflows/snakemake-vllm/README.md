@@ -31,6 +31,12 @@ Instead, each GPU job loads the model **once** and pushes thousands of prompts
 through vLLM's offline `LLM` engine. The load time is a small fixed cost per
 shard, and the GPU is released the moment the shard finishes.
 
+If each prompt depends on earlier responses (agents, multi-turn
+conversations, evaluation harnesses), or your code already talks to an
+OpenAI-compatible API, use [`vllm-server/`](../../vllm-server/README.md)
+instead: it runs a server whose lifetime is one batch job, with an API key,
+so it avoids the problems above.
+
 ## How it works
 
 ```mermaid
@@ -60,7 +66,7 @@ flowchart LR
 - **infer** is the only rule submitted to SLURM: one GPU job per shard
   ([`scripts/infer.py`](scripts/infer.py)).
 - **Every rule runs inside one pinned container**, the vLLM image set by
-  `VLLM_IMAGE` in [`config.sh`](config.sh), so the whole run uses
+  `VLLM_IMAGE` in [`common/vllm.sh`](../../common/vllm.sh), so the whole run uses
   a fixed software stack.
 - Changing the model, sampling or vLLM settings re-runs the affected shards.
   Unchanged, finished shards are never redone.
@@ -78,10 +84,10 @@ sbatch --mem=16G --cpus-per-task=4 --time=03:00:00 \
 
 This pulls the vLLM image to `/mnt/parscratch/users/$USER/vllm/vllm.sif`. It
 also creates a Python virtual environment with Snakemake and its SLURM
-plugin, using the cluster's `Anaconda3` module and `venv` (the `Python` modules crash on the AMD GPU nodes, see `workflows/snakemake-vllm/config.sh`), as the
+plugin, using the cluster's `Anaconda3` module and `venv` (the `Python` modules crash on the AMD GPU nodes, see [`common/vllm.sh`](../../common/vllm.sh)), as the
 [Stanage Python docs](https://docs.hpc.shef.ac.uk/en/latest/stanage/software/apps/python.html)
 recommend. The module is `VLLM_PYTHON_MODULE` in
-[`config.sh`](config.sh). A venv is tied to the Python that built
+[`common/vllm.sh`](../../common/vllm.sh). A venv is tied to the Python that built
 it, so if you change that module, delete `/mnt/parscratch/users/$USER/vllm/env`
 and re-run setup.
 
@@ -94,7 +100,7 @@ and re-run setup.
 > but it is **not backed up**. That's fine for the image, which setup can pull
 > again, but copy any results you want to keep. To share one image across a group,
 > pull it once to a shared location (e.g. under `/usr/local/community`) and have
-> everyone `export VLLM_SIF=/that/path/vllm.sif`. The pull's temporary unpack
+> everyone submit with `sbatch --export=ALL,VLLM_SIF=/that/path/vllm.sif ...`. The pull's temporary unpack
 > (many small files) uses the job's node-local scratch (`$TMPDIR`), which is
 > faster than fastdata for small files, and falls back to
 > `$VLLM_DIR/tmp` if that is unavailable. Set `VLLM_PULL_TMPDIR` to choose
@@ -160,17 +166,22 @@ plus room for the KV cache.
 when the model doesn't fit on one GPU. For more throughput on a model that
 fits, use more shards instead: they run in parallel on separate GPUs.
 
-**Gated models** (Llama, Gemma, ...): accept the licence on huggingface.co,
-create a read token, and export it before submitting. SLURM passes your
-environment through to the job:
+### Gated models
+
+Gated models (Llama, Gemma, ...): accept the licence on huggingface.co and
+create a read token. Save it once as `token` in the Hugging Face cache on
+fastdata (`HF_HOME`), where the download step finds it. Do this on a login
+node; the token is read without echoing and never goes on a command line:
 
 ```bash
-export HF_TOKEN=hf_...      # or keep it in a mode-600 file and `export HF_TOKEN=$(cat ~/.hf_token)`
+(umask 077; mkdir -p /mnt/parscratch/users/$USER/huggingface
+ read -rsp 'Hugging Face token: ' t; echo; printf '%s' "$t" > /mnt/parscratch/users/$USER/huggingface/token)
 sbatch workflows/snakemake-vllm/run_workflow.sbatch --config model=meta-llama/Llama-3.1-8B-Instruct
 ```
 
-The token is only used by the download step and never written to the logs or
-results.
+`export HF_TOKEN=...` before `sbatch` does **not** work on Stanage: the login
+environment sets `SBATCH_EXPORT`, so your shell's variables don't reach the
+job. The token is never written to the logs or results.
 
 ## Tuning
 
@@ -206,7 +217,7 @@ results.
 The pinned image ships a `torchcodec` built for CUDA 13, which cannot load in a
 CUDA 12.9 image, so `import vllm` fails (`libnvrtc.so.13: cannot open shared
 object file`). Setup therefore installs a CUDA 12.9 `torchcodec`
-(`VLLM_TORCHCODEC_SPEC` in [`config.sh`](config.sh); a few MB)
+(`VLLM_TORCHCODEC_SPEC` in [`common/vllm.sh`](../../common/vllm.sh); a few MB)
 into `/mnt/parscratch/users/$USER/vllm/pylibs`, and every rule puts that
 directory first on `PYTHONPATH`. Remove the overlay when a newer image no longer
 needs it (check `import torchcodec` inside the image).
@@ -218,6 +229,7 @@ Everything is under `/mnt/parscratch/users/$USER` (fastdata, mode `700`):
 ```
 vllm/
 ├── vllm.sif                 # pinned container image (VLLM_SIF)
+├── vllm.sif.source          # image reference it was pulled from
 ├── env/                     # controller venv: Snakemake + SLURM plugin (VLLM_ENV)
 ├── pylibs/                  # torchcodec overlay (VLLM_OVERLAY_DIR)
 ├── cache/                   # pip, Triton and vLLM compile caches
@@ -233,8 +245,10 @@ vllm/
 huggingface/                 # model weights (HF_HOME), shared across runs
 ```
 
-Variables set in [`config.sh`](config.sh) (override by exporting
-before submitting): `VLLM_DIR`, `VLLM_SIF`, `VLLM_IMAGE`, `VLLM_ENV`,
+Variables (override with `sbatch --export=ALL,VAR=value ...`; a plain `export` does not reach the job on Stanage): `VLLM_ENV` is set in
+[`config.sh`](config.sh); the rest are shared with
+[`vllm-server/`](../../vllm-server/README.md) and set in
+[`common/vllm.sh`](../../common/vllm.sh): `VLLM_DIR`, `VLLM_SIF`, `VLLM_IMAGE`,
 `VLLM_PYTHON_MODULE`, `VLLM_OVERLAY_DIR`, `VLLM_TORCHCODEC_SPEC`,
 `VLLM_TORCHCODEC_INDEX`, `HF_HOME`, and for setup only `VLLM_PULL_TMPDIR`,
 `VLLM_MKSQUASHFS_MEM` (default `4G`) and `VLLM_MKSQUASHFS_PROCS` (default `2`).
@@ -249,7 +263,7 @@ before submitting): `VLLM_DIR`, `VLLM_SIF`, `VLLM_IMAGE`, `VLLM_ENV`,
 | `partial` image left behind after a failed pull | Safe to re-run setup: it deletes the `.partial` file first. |
 | `libnvrtc.so.13: cannot open shared object file` | The torchcodec overlay is missing. Delete `$VLLM_DIR/pylibs` and re-run setup (see [Known image issue](#known-image-issue-torchcodec-overlay)). |
 | `Input file not found`, or a validation error before any GPU job | Fix the path or the record the message names (see [Input format](#input-format)). Check `logs/split.log`. |
-| Download step fails with 401/403 | Gated model: accept its licence and `export HF_TOKEN` before `sbatch`. |
+| Download step fails with 401/403 | Gated model: accept its licence and save your token in `$HF_HOME/token` (see [Gated models](#gated-models)). |
 | Shard job fails with CUDA out of memory | Lower `vllm.max_model_len` or `gpu_memory_utilization`, use a smaller model, or a larger `gpu_type` / `n_gpus`. See `logs/infer.NNNNN.log`. |
 | Shard hits its walltime | The retry doubles it automatically. If it still fails, use a smaller `shard_size` or a larger `runtime_min`. |
 | Jobs stay pending | `squeue --me --start`. GPU queues can be long; the controller waits (resubmit it if its 24 h walltime runs out). |
@@ -257,8 +271,11 @@ before submitting): `VLLM_DIR`, `VLLM_SIF`, `VLLM_IMAGE`, `VLLM_ENV`,
 
 ## Upgrading vLLM
 
-Change `VLLM_IMAGE` in [`config.sh`](config.sh) to a newer
-digest from [Docker Hub](https://hub.docker.com/r/vllm/vllm-openai/tags), delete
-`/mnt/parscratch/users/$USER/vllm/vllm.sif`, and re-run setup. The default is
+Change `VLLM_IMAGE` in [`common/vllm.sh`](../../common/vllm.sh) to a newer
+digest from [Docker Hub](https://hub.docker.com/r/vllm/vllm-openai/tags) and
+re-run setup. Setup records the image it pulled in `vllm.sif.source`, sees that
+the pin changed and re-pulls; jobs refuse to run on a SIF that doesn't match
+the pin. A SIF pulled before this check existed has no `.source` file: setup
+and jobs warn, and you can delete it to re-pull. The default is
 a `-cu129` (CUDA 12.9) build, chosen because it runs on a wider range of host
 GPU drivers than the CUDA 13 builds.

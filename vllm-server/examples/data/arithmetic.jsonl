@@ -1,0 +1,5 @@
+{"id": "1", "prompt": "A lab orders 17 boxes of pipette tips at £23.40 each and gets a 12% discount. What is the total cost?"}
+{"id": "2", "prompt": "A GPU job processes 1,850 prompts per minute. How many hours does it take to process 2.4 million prompts?"}
+{"id": "3", "prompt": "A model has 7.6 billion parameters stored in bf16 (2 bytes each). How many gigabytes (10^9 bytes) do the weights take?"}
+{"id": "4", "prompt": "A survey had 412 respondents; 38% said yes, and of those, a quarter also answered the follow-up. How many answered the follow-up, to the nearest whole person?"}
+{"id": "5", "prompt": "If an investment grows 4.5% a year, compounded annually, what is £2,000 worth after 9 years?"}

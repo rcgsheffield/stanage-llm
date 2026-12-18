@@ -20,7 +20,7 @@ jobs:
   lint:
     runs-on: ubuntu-24.04
     env:
-      # Stand-ins for the fastdata paths workflows/snakemake-vllm/config.sh sets on Stanage; the
+      # Stand-ins for the fastdata paths common/vllm.sh sets on Stanage; the
       # dry run only builds the job graph, it never touches these.
       PARSCRATCH: /tmp/parscratch
       VLLM_DIR: /tmp/parscratch/vllm

@@ -1,0 +1,5 @@
+# lm-evaluation-harness client for examples/lm_eval.sbatch, installed by
+# `scripts/setup.sh --lm-eval` into $VLLM_LM_EVAL_ENV. The [api] extra is all
+# that is needed to call the job's OpenAI-compatible server; vLLM itself
+# comes from the container.
+lm-eval[api]==0.4.13

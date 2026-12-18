@@ -33,19 +33,25 @@ handles those for one way of working, so you can start from something that runs.
 > and what to do if you need more.
 
 
-## Examples
+## Which example should I use?
 
 | Example | Style | Use it for |
 | --- | --- | --- |
 | [`ollama/`](ollama/README.md) | Ollama server in an Apptainer container; interactive chat and simple batch job | Trying models, prompt iteration, small batches |
-| [`workflows/`](workflows/README.md) | Workflow engines that shard a dataset and run one GPU job per shard | Whole datasets (thousands of prompts or more), resumable runs |
+| [`vllm-server/`](vllm-server/README.md) | vLLM OpenAI-compatible server that lives for one GPU job and runs your script against it | Agents and tool use, multi-turn conversations, simulations, eval harnesses (lm-evaluation-harness, Inspect, DSPy), code written for the OpenAI API |
+| [`workflows/`](workflows/README.md) | Workflow engines that shard a dataset and run one GPU job per shard | Whole datasets of independent prompts (thousands or more), resumable runs |
 
 Within [`workflows/`](workflows/README.md): [`snakemake-vllm/`](workflows/snakemake-vllm/README.md)
 (Snakemake + vLLM). Other engines (Nextflow, Common Workflow Language) can be
 added as siblings.
 
+Rule of thumb: if every prompt is known before the job starts, use
+`snakemake-vllm`; if the next prompt depends on earlier responses, or your
+code already talks to an OpenAI-compatible API, use `vllm-server`.
+
 Shared pieces live in [`common/`](common/): fastdata paths and the Apptainer
-cache (`common.sh`) and sample prompts (`data/prompts.jsonl`, one
+cache (`common.sh`), the vLLM image and setup shared by both vLLM examples
+(`vllm.sh`, `download_model.py`) and sample prompts (`data/prompts.jsonl`, one
 `{"id": "1", "prompt": "..."}` per line).
 
 ## Common ground
@@ -63,6 +69,9 @@ Every example follows the same conventions:
   keep interactive sessions short, and use the documented per-GPU minimum host
   RAM/CPUs. GPU type is chosen with `--gres=gpu:TYPE:1` plus `--qos=gpu`.
 - **Run from the repository root.** Scripts and `sbatch` files use paths relative to it.
+- **Pass settings to batch jobs with `--export`.** Stanage's login environment
+  sets `SBATCH_EXPORT`, so `VAR=value sbatch ...` or `export VAR` before
+  `sbatch` does not reach the job. Use `sbatch --export=ALL,VAR=value ...`.
 
 ## Security
 

@@ -258,8 +258,8 @@ The job requests a GPU, starts the model, runs every prompt, writes
 `results.<job-id>.jsonl` to `/mnt/parscratch/users/$USER/ollama/`, and exits.
 Edit `--mem`/`--time` in the script to suit your model and dataset (batch jobs
 may run up to 96 hours), and uncomment the `--mail-*` lines to be emailed when
-it finishes. Pick a larger model with `MODEL=... sbatch ...` (after running
-setup with the same `MODEL`).
+it finishes. Pick a larger model with `sbatch --export=ALL,MODEL=... ...`
+(after running setup with the same `MODEL`).
 
 ### 4. Optional: short interactive smoke test
 
@@ -350,14 +350,17 @@ Sizes are weights only; leave VRAM headroom for the context (KV cache). Use
 the same `--mem`/`--cpus-per-task` for all of them (see
 [step 3](#selecting-resources)).
 
-Override the default without editing any file — set it once and it flows
-through every script:
+Override the default without editing any file. Stanage sets `SBATCH_EXPORT`,
+so a variable you `export` does **not** reach a batch job: pass it with
+`--export` instead.
 
 ```bash
 export MODEL=qwen2.5:14b
 sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 --wrap="bash ollama/scripts/00_setup.sh"   # downloads that model
 sbatch ollama/examples/batch_inference.sbatch my_prompts.jsonl
 ```
+
+In an interactive session (`srun --pty`), `export MODEL=qwen2.5:14b` works as usual.
 
 Browse the full catalogue at <https://ollama.com/library>.
 

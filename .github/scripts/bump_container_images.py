@@ -39,7 +39,7 @@ IMAGES = [
         # Multi-arch CUDA 12.9 build; see the comment in the config file.
         "tag": re.compile(r"^v(\d+\.\d+\.\d+)-cu129$"),
         "name_filter": "-cu129",
-        "file": Path("workflows/snakemake-vllm/config.sh"),
+        "file": Path("common/vllm.sh"),
         "version_re": re.compile(r"vllm/vllm-openai:v(\d+\.\d+\.\d+)-cu129"),
         "version_fmt": "vllm/vllm-openai:v{}-cu129",
         "var": "VLLM_IMAGE",
