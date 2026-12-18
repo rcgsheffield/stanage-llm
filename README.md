@@ -67,7 +67,8 @@ Every example follows the same conventions:
 - **GPU work goes through batch jobs.** Stanage's docs say [interactive GPU use
   is strongly discouraged](https://docs.hpc.shef.ac.uk/en/latest/stanage/GPUComputingStanage.html);
   keep interactive sessions short, and use the documented per-GPU minimum host
-  RAM/CPUs. GPU type is chosen with `--gres=gpu:TYPE:1` plus `--qos=gpu`.
+  RAM/CPUs. GPU type (`a100`, `h100`, `h100nvl` or `rtx6000`) is chosen with
+  `--gres=gpu:TYPE:1` plus `--qos=gpu`.
 - **Run from the repository root.** Scripts and `sbatch` files use paths relative to it.
 - **Pass settings to batch jobs with `--export`.** Stanage's login environment
   sets `SBATCH_EXPORT`, so `VAR=value sbatch ...` or `export VAR` before

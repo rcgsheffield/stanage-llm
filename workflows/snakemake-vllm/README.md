@@ -159,11 +159,13 @@ plus room for the KV cache.
 | `Qwen/Qwen2.5-0.5B-Instruct` (default) | ~1 GB | any / 1 |
 | `Qwen/Qwen2.5-7B-Instruct` | ~15 GB | any / 1 |
 | `Qwen/Qwen2.5-14B-Instruct` | ~30 GB | any / 1 |
-| `Qwen/Qwen2.5-32B-Instruct` | ~65 GB | `h100nvl` / 1, or `a100` / 2 |
+| `Qwen/Qwen2.5-32B-Instruct` | ~65 GB | `h100nvl` or `rtx6000` / 1, or `a100` / 2 |
 | `Qwen/Qwen2.5-72B-Instruct-AWQ` (4-bit) | ~40 GB | `a100` / 1 |
 
 `n_gpus > 1` splits one model across GPUs (tensor parallelism). Only use it
-when the model doesn't fit on one GPU. For more throughput on a model that
+when the model doesn't fit on one GPU, and prefer `a100` for it: the
+`rtx6000` GPUs are linked by PCIe rather than NVLink, which makes
+multi-GPU runs slower. For more throughput on a model that
 fits, use more shards instead: they run in parallel on separate GPUs.
 
 ### Gated models

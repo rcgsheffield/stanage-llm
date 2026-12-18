@@ -18,7 +18,8 @@
 #SBATCH --job-name=llm-batch
 #SBATCH --partition=gpu             # single GPU partition on Stanage; GPU type is set by --gres below
 #SBATCH --qos=gpu                   # required for the GPU partitions on Stanage
-#SBATCH --gres=gpu:a100:1          # one A100 (80 GB); or gpu:h100:1 / gpu:h100nvl:1
+#SBATCH --gres=gpu:a100:1          # one A100 (80 GB); or gpu:h100:1 / gpu:h100nvl:1 / gpu:rtx6000:1
+                                    # (other types need more CPUs/RAM: see the per-GPU minimums in ollama/README.md)
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=82G                   # ~ one A100's worth of host RAM
 #SBATCH --time=01:00:00             # batch jobs may run up to 96:00:00

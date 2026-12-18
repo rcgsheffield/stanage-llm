@@ -74,8 +74,9 @@ SHARDS = [f"{i:05d}" for i in range(math.ceil(N_RECORDS / SHARD_SIZE))]
 # https://docs.hpc.shef.ac.uk/en/latest/stanage/GPUComputingStanage.html
 GPU_HOST_RESOURCES = {
     "a100": (82_000, 8),
-    "h100": (82_000, 8),
+    "h100": (82_000, 12),
     "h100nvl": (96_000, 12),
+    "rtx6000": (100_000, 24),
 }
 GPU_TYPE = config["gpu_type"]
 if GPU_TYPE not in GPU_HOST_RESOURCES:
