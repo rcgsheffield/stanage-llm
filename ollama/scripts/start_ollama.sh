@@ -56,7 +56,7 @@ _ollama() {
 if [[ ! -f "$OLLAMA_SIF" ]]; then
   echo "ERROR: container image not found at $OLLAMA_SIF" >&2
   echo "       Run setup first (README step 2):" >&2
-  echo "         sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 --wrap="bash ollama/scripts/00_setup.sh"" >&2
+  echo "         sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 --wrap="bash ollama/scripts/00_setup.sh"" >&2
   return 1 2>/dev/null || exit 1
 fi
 
