@@ -128,7 +128,7 @@ _check_fastdata_perms() {
     echo "         private with:" >&2
     echo "           chmod 700 '$OLLAMA_DIR' && chmod -R go-rwx '$OLLAMA_DIR'" >&2
     echo "         or re-run setup with STANAGE_FIX_PERMS=1, e.g. from a login node:" >&2
-    echo "           STANAGE_FIX_PERMS=1 srun --mem=8G --cpus-per-task=2 --time=02:00:00 bash ollama/scripts/00_setup.sh" >&2
+    echo "           STANAGE_FIX_PERMS=1 srun --mem=16G --cpus-per-task=2 --time=02:00:00 bash ollama/scripts/00_setup.sh" >&2
     echo "         That stops FUTURE reads only -- it cannot un-share" >&2
     echo "         anything another user has already copied." >&2
     bad=1
