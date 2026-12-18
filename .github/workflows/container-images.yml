@@ -42,7 +42,8 @@ jobs:
 
             **Before merging**, test on Stanage (CI can't run these images):
 
-            1. Delete the old SIF so setup re-pulls it (`$OLLAMA_SIF` / `$VLLM_SIF`).
+            1. Ollama: delete the old `$OLLAMA_SIF` so setup re-pulls it. vLLM:
+               setup re-pulls `$VLLM_SIF` itself when the pin changes.
             2. Run the example's setup script and a small job end to end.
             3. For vLLM, check whether the torchcodec overlay in
                `common/vllm.sh` is still needed.

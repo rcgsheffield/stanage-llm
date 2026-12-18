@@ -20,7 +20,7 @@ export VLLM_SIF="${VLLM_SIF:-$VLLM_DIR/vllm.sif}"
 # Pinned by digest, same convention as OLLAMA_IMAGE. This is the multi-arch
 # index digest of vllm/vllm-openai:v0.32.0-cu129 -- the CUDA 12.9 build, which
 # runs on a wider range of host NVIDIA drivers than the default CUDA 13 tags.
-# Bump it (and delete VLLM_SIF so setup re-pulls) for a newer vLLM. Tags:
+# Bump it for a newer vLLM; setup then re-pulls (see _vllm_pull_image). Tags:
 # https://hub.docker.com/r/vllm/vllm-openai/tags
 export VLLM_IMAGE="docker://vllm/vllm-openai@sha256:bc0445dac61accbf1c3b17fbb524a71eee0b1b32f55ba45952095e3be8991c3f"
 
@@ -94,15 +94,47 @@ _vllm_prepare_dirs() {
   fi
 }
 
-# Pull VLLM_IMAGE to VLLM_SIF unless it is already there.
-_vllm_pull_image() {
-  if [[ -f "$VLLM_SIF" ]]; then
-    echo "==> Image already present: $VLLM_SIF (skipping pull)"
+# The image reference a SIF was pulled from is recorded next to it, in
+# "$VLLM_SIF.source", so jobs can check the SIF matches the VLLM_IMAGE pin
+# (hashing a 10 GB SIF on every job would be too slow). Prints "match",
+# "mismatch" (with the recorded reference on stderr) or "unknown" (a SIF
+# pulled before this file existed, or a shared one whose .source you can't read).
+_vllm_sif_status() {
+  local source_file="$VLLM_SIF.source" recorded
+  if [[ ! -r "$source_file" ]]; then
+    echo unknown
+    return 0
+  fi
+  recorded="$(<"$source_file")"
+  if [[ "$recorded" == "$VLLM_IMAGE" ]]; then
+    echo match
   else
+    echo "    $VLLM_SIF was pulled from $recorded" >&2
+    echo mismatch
+  fi
+}
+
+# Pull VLLM_IMAGE to VLLM_SIF unless that exact image is already there. A SIF
+# pulled from an older pin is replaced. One pulled before the .source file
+# existed is kept, with a warning, as re-pulling costs ~30 min.
+_vllm_pull_image() {
+  local status=missing
+  [[ -f "$VLLM_SIF" ]] && status="$(_vllm_sif_status)"
+  case "$status" in
+    match)
+      echo "==> Image already present: $VLLM_SIF (matches the pin, skipping pull)" ;;
+    unknown)
+      echo "==> Image already present: $VLLM_SIF (skipping pull)"
+      echo "WARNING: can't tell which image $VLLM_SIF was pulled from (no" >&2
+      echo "         $VLLM_SIF.source). Delete the SIF and re-run setup to" >&2
+      echo "         make sure it matches $VLLM_IMAGE." >&2 ;;
+  esac
+  if [[ "$status" == missing || "$status" == mismatch ]]; then
+    [[ "$status" == mismatch ]] && echo "==> $VLLM_SIF does not match the pinned VLLM_IMAGE; re-pulling."
     if [[ ! -w "$(dirname "$VLLM_SIF")" ]]; then
-      echo "ERROR: $VLLM_SIF does not exist and $(dirname "$VLLM_SIF") is not" >&2
-      echo "       writable. If VLLM_SIF points at a shared copy, ask its owner" >&2
-      echo "       to pull it, or unset VLLM_SIF to use your own fastdata." >&2
+      echo "ERROR: $VLLM_SIF is missing or out of date, and $(dirname "$VLLM_SIF")" >&2
+      echo "       is not writable. If VLLM_SIF points at a shared copy, ask its" >&2
+      echo "       owner to re-run setup, or unset VLLM_SIF to use your own fastdata." >&2
       return 1
     fi
     echo "==> Pulling $VLLM_IMAGE (~10 GB, can take 30+ minutes) ..."
@@ -132,6 +164,9 @@ _vllm_pull_image() {
     # Explicit `|| return 1`: callers run this as `_vllm_pull_image || exit 1`,
     # which turns off errexit inside the function.
     mv "$VLLM_SIF.partial" "$VLLM_SIF" || return 1
+    printf '%s\n' "$VLLM_IMAGE" >"$VLLM_SIF.source" || return 1
+    # Same mode as the SIF, so a group that shares the SIF can read it too.
+    chmod --reference="$VLLM_SIF" "$VLLM_SIF.source" || return 1
     echo "==> Image saved to $VLLM_SIF"
   fi
   echo "==> vLLM version in image:"

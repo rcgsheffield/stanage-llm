@@ -54,6 +54,16 @@ if [[ ! -f "$VLLM_SIF" || ! -d "$VLLM_OVERLAY_DIR/torchcodec" ]]; then
   echo '         sbatch --mem=16G --cpus-per-task=4 --time=03:00:00 --wrap="bash vllm-server/scripts/setup.sh"' >&2
   exit 1
 fi
+SIF_STATUS="$(_vllm_sif_status)"
+if [[ "$SIF_STATUS" == mismatch ]]; then
+  echo "ERROR: $VLLM_SIF is not the pinned VLLM_IMAGE ($VLLM_IMAGE)." >&2
+  echo "       Re-run setup to pull it:" >&2
+  echo '         sbatch --mem=16G --cpus-per-task=4 --time=03:00:00 --wrap="bash vllm-server/scripts/setup.sh"' >&2
+  exit 1
+elif [[ "$SIF_STATUS" == unknown ]]; then
+  echo "WARNING: can't verify $VLLM_SIF matches VLLM_IMAGE (pulled before setup" >&2
+  echo "         recorded the source). run_metadata.json will say so." >&2
+fi
 MODEL_JSON="$(_vllm_model_json "$MODEL" "$MODEL_REVISION")"
 if [[ ! -f "$MODEL_JSON" ]]; then
   echo "ERROR: $MODEL@$MODEL_REVISION has not been downloaded ($MODEL_JSON missing)." >&2
@@ -119,7 +129,7 @@ write_metadata() {
   META_STARTED="$STARTED" META_LOAD="$LOAD_SECONDS" META_RC="$DRIVER_RC" \
   META_GIT="$git_commit" META_MODEL_JSON="$MODEL_JSON" \
   META_SERVE_ARGS="$(printf '%s\n' "${SERVE_ARGS[@]}")" \
-  META_TOOL_PARSER="$TOOL_PARSER" META_N_GPUS="$N_GPUS" \
+  META_TOOL_PARSER="$TOOL_PARSER" META_N_GPUS="$N_GPUS" META_SIF_STATUS="$SIF_STATUS" \
     python3 - "$RUN_DIR/run_metadata.json" "${DRIVER_ARGV[@]}" <<'PY' || true
 import json
 import os
@@ -141,6 +151,9 @@ meta = {
     "model": model,
     "settings": {
         "container_image": env("VLLM_IMAGE") or env("VLLM_SIF"),
+        # True when the SIF's recorded source matches the pin; False if it
+        # was pulled before setup recorded its source and can't be checked.
+        "container_image_verified": env("META_SIF_STATUS") == "match",
         "server_args": [a for a in env("META_SERVE_ARGS", "").split("\n") if a],
         "tool_call_parser": env("META_TOOL_PARSER") or None,
         "n_gpus": int(env("META_N_GPUS", "1")),

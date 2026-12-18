@@ -297,7 +297,7 @@ and the rest queue. For 32B, use `--gres=gpu:a100:2` (with
 ```
 /mnt/parscratch/users/$USER/
 ├── vllm/
-│   ├── vllm.sif, pylibs/, cache/       # shared with snakemake-vllm (see common/vllm.sh)
+│   ├── vllm.sif(.source), pylibs/, cache/  # shared with snakemake-vllm (see common/vllm.sh)
 │   ├── models/<org>--<name>@<rev>.json # pinned commit SHA per downloaded model
 │   ├── lm-eval-env/                    # lm-eval client venv (setup.sh --lm-eval)
 │   ├── vllm-server.<jobid>.out         # job output: start here

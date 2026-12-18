@@ -229,6 +229,7 @@ Everything is under `/mnt/parscratch/users/$USER` (fastdata, mode `700`):
 ```
 vllm/
 ├── vllm.sif                 # pinned container image (VLLM_SIF)
+├── vllm.sif.source          # image reference it was pulled from
 ├── env/                     # controller venv: Snakemake + SLURM plugin (VLLM_ENV)
 ├── pylibs/                  # torchcodec overlay (VLLM_OVERLAY_DIR)
 ├── cache/                   # pip, Triton and vLLM compile caches
@@ -271,7 +272,10 @@ Variables (override with `sbatch --export=ALL,VAR=value ...`; a plain `export` d
 ## Upgrading vLLM
 
 Change `VLLM_IMAGE` in [`common/vllm.sh`](../../common/vllm.sh) to a newer
-digest from [Docker Hub](https://hub.docker.com/r/vllm/vllm-openai/tags), delete
-`/mnt/parscratch/users/$USER/vllm/vllm.sif`, and re-run setup. The default is
+digest from [Docker Hub](https://hub.docker.com/r/vllm/vllm-openai/tags) and
+re-run setup. Setup records the image it pulled in `vllm.sif.source`, sees that
+the pin changed and re-pulls; jobs refuse to run on a SIF that doesn't match
+the pin. A SIF pulled before this check existed has no `.source` file: setup
+and jobs warn, and you can delete it to re-pull. The default is
 a `-cu129` (CUDA 12.9) build, chosen because it runs on a wider range of host
 GPU drivers than the CUDA 13 builds.
