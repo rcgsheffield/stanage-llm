@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/rcgsheffield/stanage-llm/compare/v0.2.1...v0.3.0) (2026-12-18)
+
+
+### Features
+
+* add job-scoped vLLM OpenAI-compatible server example ([#61](https://github.com/rcgsheffield/stanage-llm/issues/61)) ([#71](https://github.com/rcgsheffield/stanage-llm/issues/71)) ([15bffea](https://github.com/rcgsheffield/stanage-llm/commit/15bffea6f5e403cdf80d06c897d5d0abcce4a56d))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump snakefmt ([#74](https://github.com/rcgsheffield/stanage-llm/issues/74)) ([b527d2a](https://github.com/rcgsheffield/stanage-llm/commit/b527d2a53ac35f9a420e8d33489984eefa44a949))
+* **deps:** bump container images ([#72](https://github.com/rcgsheffield/stanage-llm/issues/72)) ([65db6c0](https://github.com/rcgsheffield/stanage-llm/commit/65db6c07cbef7386ef94b36206136092e9659f00))
+
 ## [0.2.1](https://github.com/rcgsheffield/stanage-llm/compare/v0.2.0...v0.2.1) (2026-12-10)
 
 
