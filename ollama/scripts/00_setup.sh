@@ -3,7 +3,7 @@
 # ONE-TIME SETUP -- run this ONCE, as a small CPU job launched from a Stanage
 # login node (run from the repo root):
 #
-#   sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 --wrap="bash ollama/scripts/00_setup.sh"
+#   sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 --wrap="bash ollama/scripts/00_setup.sh"
 #
 # (or `srun ...` instead of `sbatch ... --wrap=...` to watch it in the
 # foreground; sbatch survives an SSH disconnect, so it is preferred.)
@@ -31,7 +31,7 @@ source "$ROOT/ollama/config.sh"
 
 _check_ollama_host_loopback || exit 1
 
-SETUP_SRUN="sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 --wrap=\"bash ollama/scripts/00_setup.sh\""
+SETUP_SRUN="sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 --wrap=\"bash ollama/scripts/00_setup.sh\""
 
 # --- Sanity checks ----------------------------------------------------------
 # Before printing anything else, so a login-node run fails with one clear

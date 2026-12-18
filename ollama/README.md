@@ -93,7 +93,7 @@ To fix it, either run the `chmod` the warning prints, or re-run setup with the
 opt-in flag:
 
 ```bash
-STANAGE_FIX_PERMS=1 srun --mem=8G --cpus-per-task=2 --time=02:00:00 bash ollama/scripts/00_setup.sh
+STANAGE_FIX_PERMS=1 srun --mem=16G --cpus-per-task=2 --time=02:00:00 bash ollama/scripts/00_setup.sh
 ```
 
 Check the result yourself at any point:
@@ -225,7 +225,7 @@ from the GPU nodes.
 From the login node, in the repo directory:
 
 ```bash
-sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 --wrap="bash ollama/scripts/00_setup.sh"
+sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 --wrap="bash ollama/scripts/00_setup.sh"
 squeue --me                  # watch it
 tail -f slurm-<job-id>.out   # follow progress
 ```
@@ -355,9 +355,9 @@ so a variable you `export` does **not** reach a batch job: pass it with
 `--export` instead.
 
 ```bash
-sbatch --export=ALL,MODEL=qwen2.5:14b --mem=8G --cpus-per-task=2 --time=02:00:00 \
-       --wrap="bash ollama/scripts/00_setup.sh"                                       # downloads that model
-sbatch --export=ALL,MODEL=qwen2.5:14b ollama/examples/batch_inference.sbatch my_prompts.jsonl
+export MODEL=qwen2.5:14b
+sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 --wrap="bash ollama/scripts/00_setup.sh"   # downloads that model
+sbatch ollama/examples/batch_inference.sbatch my_prompts.jsonl
 ```
 
 In an interactive session (`srun --pty`), `export MODEL=qwen2.5:14b` works as usual.

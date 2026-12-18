@@ -30,9 +30,9 @@ export OLLAMA_SIF="$OLLAMA_DIR/ollama.sif"
 # rejects references that combine both) so every pull is reproducible and
 # isn't silently swapped out by an upstream retag. Bump this -- and delete
 # OLLAMA_SIF so 00_setup.sh re-pulls -- when you want a newer Ollama version
-# (0.40.21 as of writing). Find current tags/digests at
+# (0.40.22 as of writing). Find current tags/digests at
 # https://hub.docker.com/r/ollama/tags
-export OLLAMA_IMAGE="docker://ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd"
+export OLLAMA_IMAGE="docker://ollama/ollama@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06"
 # Address the Ollama server binds to and clients connect to. Apptainer
 # shares the host network (no container network isolation), so client and
 # server find each other on localhost — but that's about discovery, not
@@ -115,7 +115,7 @@ _check_fastdata_perms() {
     echo "         private with:" >&2
     echo "           chmod 700 '$OLLAMA_DIR' && chmod -R go-rwx '$OLLAMA_DIR'" >&2
     echo "         or re-run setup with STANAGE_FIX_PERMS=1, e.g. from a login node:" >&2
-    echo "           STANAGE_FIX_PERMS=1 srun --mem=8G --cpus-per-task=2 --time=02:00:00 bash ollama/scripts/00_setup.sh" >&2
+    echo "           STANAGE_FIX_PERMS=1 srun --mem=16G --cpus-per-task=2 --time=02:00:00 bash ollama/scripts/00_setup.sh" >&2
     echo "         That stops FUTURE reads only -- it cannot un-share" >&2
     echo "         anything another user has already copied." >&2
     bad=1
