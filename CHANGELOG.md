@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/rcgsheffield/stanage-llm/compare/v0.3.0...v0.4.0) (2026-12-18)
+
+
+### Features
+
+* support RTX PRO 6000 (rtx6000) GPUs on Stanage ([#76](https://github.com/rcgsheffield/stanage-llm/issues/76)) ([0f035eb](https://github.com/rcgsheffield/stanage-llm/commit/0f035ebef180ea6a22a1a536dd0d75e1fadb9b15))
+
 ## [0.3.0](https://github.com/rcgsheffield/stanage-llm/compare/v0.2.1...v0.3.0) (2026-12-18)
 
 
