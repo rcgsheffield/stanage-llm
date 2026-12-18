@@ -4,15 +4,16 @@
 # commit SHA, so server jobs can load it offline. Run it as a CPU job, from
 # the repo root on a login node, once per model (or revision):
 #
-#   sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 \
+#   sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 \
 #          --wrap="bash vllm-server/scripts/download_model.sh"
-#   sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 \
+#   sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 \
 #          --wrap="bash vllm-server/scripts/download_model.sh --model Qwen/Qwen2.5-14B-Instruct"
 #
 # Defaults to MODEL / MODEL_REVISION from vllm-server/config.sh. Gated models
-# (Llama, Gemma, ...) need HF_TOKEN exported before you run sbatch; SLURM
-# passes it through, and it is never written to any log. Already-downloaded
-# files are skipped, so re-running is cheap.
+# (Llama, Gemma, ...) need a Hugging Face token saved in $HF_HOME/token (mode
+# 600; see the README). Don't rely on `export HF_TOKEN`: Stanage sets
+# SBATCH_EXPORT, so your login environment does not reach the job.
+# Already-downloaded files are skipped, so re-running is cheap.
 
 set -euo pipefail
 umask 077
@@ -30,7 +31,7 @@ while (($#)); do
   esac
 done
 
-DOWNLOAD_CMD="sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 --wrap=\"bash vllm-server/scripts/download_model.sh --model $MODEL\""
+DOWNLOAD_CMD="sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 --wrap=\"bash vllm-server/scripts/download_model.sh --model $MODEL\""
 _check_running_in_slurm_job "$DOWNLOAD_CMD" || exit 1
 
 if [[ ! -f "$VLLM_SIF" ]]; then
@@ -52,4 +53,4 @@ echo "Recorded $OUT:"
 cat "$OUT"
 echo
 echo "Next, from the repo root on a login node:"
-echo "  MODEL=$MODEL sbatch vllm-server/run_with_server.sbatch -- python3 vllm-server/examples/multi_turn.py"
+echo "  sbatch vllm-server/run_with_server.sbatch --model $MODEL --revision $MODEL_REVISION -- python3 vllm-server/examples/multi_turn.py"

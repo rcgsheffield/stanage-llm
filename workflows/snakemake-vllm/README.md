@@ -100,7 +100,7 @@ and re-run setup.
 > but it is **not backed up**. That's fine for the image, which setup can pull
 > again, but copy any results you want to keep. To share one image across a group,
 > pull it once to a shared location (e.g. under `/usr/local/community`) and have
-> everyone `export VLLM_SIF=/that/path/vllm.sif`. The pull's temporary unpack
+> everyone submit with `sbatch --export=ALL,VLLM_SIF=/that/path/vllm.sif ...`. The pull's temporary unpack
 > (many small files) uses the job's node-local scratch (`$TMPDIR`), which is
 > faster than fastdata for small files, and falls back to
 > `$VLLM_DIR/tmp` if that is unavailable. Set `VLLM_PULL_TMPDIR` to choose
@@ -166,17 +166,22 @@ plus room for the KV cache.
 when the model doesn't fit on one GPU. For more throughput on a model that
 fits, use more shards instead: they run in parallel on separate GPUs.
 
-**Gated models** (Llama, Gemma, ...): accept the licence on huggingface.co,
-create a read token, and export it before submitting. SLURM passes your
-environment through to the job:
+### Gated models
+
+Gated models (Llama, Gemma, ...): accept the licence on huggingface.co and
+create a read token. Save it once as `token` in the Hugging Face cache on
+fastdata (`HF_HOME`), where the download step finds it. Do this on a login
+node; the token is read without echoing and never goes on a command line:
 
 ```bash
-export HF_TOKEN=hf_...      # or keep it in a mode-600 file and `export HF_TOKEN=$(cat ~/.hf_token)`
+(umask 077; mkdir -p /mnt/parscratch/users/$USER/huggingface
+ read -rsp 'Hugging Face token: ' t; echo; printf '%s' "$t" > /mnt/parscratch/users/$USER/huggingface/token)
 sbatch workflows/snakemake-vllm/run_workflow.sbatch --config model=meta-llama/Llama-3.1-8B-Instruct
 ```
 
-The token is only used by the download step and never written to the logs or
-results.
+`export HF_TOKEN=...` before `sbatch` does **not** work on Stanage: the login
+environment sets `SBATCH_EXPORT`, so your shell's variables don't reach the
+job. The token is never written to the logs or results.
 
 ## Tuning
 
@@ -239,7 +244,7 @@ vllm/
 huggingface/                 # model weights (HF_HOME), shared across runs
 ```
 
-Variables (override by exporting before submitting): `VLLM_ENV` is set in
+Variables (override with `sbatch --export=ALL,VAR=value ...`; a plain `export` does not reach the job on Stanage): `VLLM_ENV` is set in
 [`config.sh`](config.sh); the rest are shared with
 [`vllm-server/`](../../vllm-server/README.md) and set in
 [`common/vllm.sh`](../../common/vllm.sh): `VLLM_DIR`, `VLLM_SIF`, `VLLM_IMAGE`,
@@ -257,7 +262,7 @@ Variables (override by exporting before submitting): `VLLM_ENV` is set in
 | `partial` image left behind after a failed pull | Safe to re-run setup: it deletes the `.partial` file first. |
 | `libnvrtc.so.13: cannot open shared object file` | The torchcodec overlay is missing. Delete `$VLLM_DIR/pylibs` and re-run setup (see [Known image issue](#known-image-issue-torchcodec-overlay)). |
 | `Input file not found`, or a validation error before any GPU job | Fix the path or the record the message names (see [Input format](#input-format)). Check `logs/split.log`. |
-| Download step fails with 401/403 | Gated model: accept its licence and `export HF_TOKEN` before `sbatch`. |
+| Download step fails with 401/403 | Gated model: accept its licence and save your token in `$HF_HOME/token` (see [Gated models](#gated-models)). |
 | Shard job fails with CUDA out of memory | Lower `vllm.max_model_len` or `gpu_memory_utilization`, use a smaller model, or a larger `gpu_type` / `n_gpus`. See `logs/infer.NNNNN.log`. |
 | Shard hits its walltime | The retry doubles it automatically. If it still fails, use a smaller `shard_size` or a larger `runtime_min`. |
 | Jobs stay pending | `squeue --me --start`. GPU queues can be long; the controller waits (resubmit it if its 24 h walltime runs out). |

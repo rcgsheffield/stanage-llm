@@ -14,8 +14,8 @@ input: common/data/prompts.jsonl
 run_name: default
 
 # Hugging Face model repo id (safetensors weights, NOT an Ollama tag).
-# Gated models (Llama, Gemma, ...) also need HF_TOKEN in your environment at
-# submit time -- see README.md.
+# Gated models (Llama, Gemma, ...) also need a Hugging Face token saved in
+# $HF_HOME/token -- see "Gated models" in README.md.
 model: Qwen/Qwen2.5-0.5B-Instruct
 
 # Branch, tag or commit SHA. The download step resolves it to an exact commit

@@ -11,10 +11,15 @@
 #
 # Then, from the repo root on a login node:
 #
-#   sbatch vllm-server/examples/lm_eval.sbatch                         # gsm8k, all 1319 questions
-#   LM_EVAL_LIMIT=50 sbatch vllm-server/examples/lm_eval.sbatch        # quick smoke test
+#   sbatch vllm-server/examples/lm_eval.sbatch                             # gsm8k, all 1319 questions
+#   sbatch --export=ALL,LM_EVAL_LIMIT=50 vllm-server/examples/lm_eval.sbatch   # quick smoke test
 #   LM_EVAL_TASKS=gsm8k,ifeval MODEL=meta-llama/Llama-3.1-8B-Instruct \
-#       sbatch vllm-server/examples/lm_eval.sbatch
+#       sbatch --export=ALL vllm-server/examples/lm_eval.sbatch
+#
+# Pass settings with --export as above: Stanage sets SBATCH_EXPORT, so a
+# plain `LM_EVAL_LIMIT=50 sbatch ...` is silently ignored. --export splits on
+# commas, so for a value containing one, set it before sbatch and pass
+# --export=ALL (which overrides SBATCH_EXPORT), as in the last example.
 #
 # Only generation tasks (generate_until) work against a chat-completions API;
 # multiple-choice tasks that need log-probabilities of the prompt do not.

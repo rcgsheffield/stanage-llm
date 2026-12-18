@@ -69,6 +69,9 @@ Every example follows the same conventions:
   keep interactive sessions short, and use the documented per-GPU minimum host
   RAM/CPUs. GPU type is chosen with `--gres=gpu:TYPE:1` plus `--qos=gpu`.
 - **Run from the repository root.** Scripts and `sbatch` files use paths relative to it.
+- **Pass settings to batch jobs with `--export`.** Stanage's login environment
+  sets `SBATCH_EXPORT`, so `VAR=value sbatch ...` or `export VAR` before
+  `sbatch` does not reach the job. Use `sbatch --export=ALL,VAR=value ...`.
 
 ## Security
 

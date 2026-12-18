@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Configuration for the job-scoped vLLM server example (vllm-server/).
 # Sourced by the scripts in vllm-server/scripts/; you can also source it to
-# get the variables in your own shell. Override any setting by exporting it
-# before you submit, e.g.
+# get the variables in your own shell. Override any setting with sbatch's
+# --export (Stanage sets SBATCH_EXPORT, so a plain `VAR=value sbatch` or
+# `export VAR` does NOT reach the job), e.g.
 #
-#   MODEL=meta-llama/Llama-3.1-8B-Instruct sbatch vllm-server/run_with_server.sbatch -- ...
+#   sbatch --export=ALL,VLLM_SERVER_MAX_MODEL_LEN=16384 vllm-server/run_with_server.sbatch -- ...
+#
+# MODEL and MODEL_REVISION are easier to set with --model / --revision after
+# the script name.
 #
 # The vLLM image, torchcodec overlay, Hugging Face cache and Python module are
 # shared with workflows/snakemake-vllm/ and set in common/vllm.sh.
@@ -30,9 +34,9 @@ export VLLM_SERVER_MAX_MODEL_LEN="${VLLM_SERVER_MAX_MODEL_LEN:-8192}"
 # script shares the node, so it must NOT load its own model on the same GPU.
 export VLLM_SERVER_GPU_MEM_UTIL="${VLLM_SERVER_GPU_MEM_UTIL:-0.90}"
 # Seconds to wait for the server to answer /health before giving up. Covers
-# reading the weights from fastdata and compiling CUDA graphs: about 1-3 min
-# for a 7B model, longer for 32B+ or on a cold cache.
-export VLLM_SERVER_STARTUP_TIMEOUT="${VLLM_SERVER_STARTUP_TIMEOUT:-1800}"
+# reading the weights from fastdata and compiling CUDA graphs. Measured on one
+# A100: 65-150 s for 7B-32B models (cold compile cache is the slow case).
+export VLLM_SERVER_STARTUP_TIMEOUT="${VLLM_SERVER_STARTUP_TIMEOUT:-600}"
 # Seconds your command gets to exit after SIGTERM (scancel, or the walltime
 # warning) before it is killed. This plus up to 30 s to stop the server must
 # fit inside the 120 s of `--signal=B:TERM@120` in run_with_server.sbatch.

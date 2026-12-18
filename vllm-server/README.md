@@ -77,14 +77,14 @@ lm-evaluation-harness client environment (see
 **2. Download a model** (CPU job, once per model):
 
 ```bash
-sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 \
+sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 \
        --wrap="bash vllm-server/scripts/download_model.sh"                       # default: Qwen/Qwen2.5-7B-Instruct
-sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 \
+sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 \
        --wrap="bash vllm-server/scripts/download_model.sh --model Qwen/Qwen2.5-14B-Instruct"
 ```
 
-Gated models (Llama, Gemma, …) need `export HF_TOKEN=hf_...` before `sbatch`
-(see [Choosing a model](../workflows/snakemake-vllm/README.md#choosing-a-model-and-gpu)).
+Gated models (Llama, Gemma, …) need a Hugging Face token saved on fastdata
+first (see [Gated models](../workflows/snakemake-vllm/README.md#gated-models)).
 
 **3. Run a driver against a job-scoped server:**
 
@@ -105,8 +105,12 @@ Everything after `--` is run as-is inside the job, from the repo root:
 ```bash
 sbatch vllm-server/run_with_server.sbatch -- python3 my_agent.py --input data.jsonl --out results.jsonl
 sbatch vllm-server/run_with_server.sbatch --model Qwen/Qwen2.5-14B-Instruct -- python3 my_agent.py
-MODEL=meta-llama/Llama-3.1-8B-Instruct sbatch vllm-server/run_with_server.sbatch -- bash my_pipeline.sh
+sbatch --export=ALL,VLLM_SERVER_MAX_MODEL_LEN=16384 vllm-server/run_with_server.sbatch -- bash my_pipeline.sh
 ```
+
+Stanage sets `SBATCH_EXPORT` in your login environment, so variables you set
+or `export` before `sbatch` do **not** reach the job. Use `--model` /
+`--revision`, or `sbatch --export=ALL,VAR=value,...`.
 
 Your command sees these environment variables:
 
@@ -203,12 +207,14 @@ with its `local-chat-completions` backend. Build its environment once, then subm
 ```bash
 sbatch --mem=16G --cpus-per-task=4 --time=03:00:00 \
        --wrap="bash vllm-server/scripts/setup.sh --lm-eval"
-LM_EVAL_LIMIT=50 sbatch vllm-server/examples/lm_eval.sbatch     # quick check: 50 questions
-sbatch vllm-server/examples/lm_eval.sbatch                      # full gsm8k
-LM_EVAL_TASKS=gsm8k,ifeval sbatch vllm-server/examples/lm_eval.sbatch
+sbatch --export=ALL,LM_EVAL_LIMIT=50 vllm-server/examples/lm_eval.sbatch   # quick check: 50 questions
+sbatch vllm-server/examples/lm_eval.sbatch                                  # full gsm8k
+LM_EVAL_TASKS=gsm8k,ifeval sbatch --export=ALL vllm-server/examples/lm_eval.sbatch   # value has a comma, see below
 ```
 
-Results go to `$RUN_DIR/lm-eval/`, and task datasets are cached in `HF_HOME`
+`--export` splits on commas, so a value that contains one is set before
+`sbatch` and passed with a bare `--export=ALL`, which overrides Stanage's
+`SBATCH_EXPORT`. Results go to `$RUN_DIR/lm-eval/`, and task datasets are cached in `HF_HOME`
 on fastdata. Only generation tasks work through a chat API; multiple-choice
 tasks scored by log-likelihood need the prompt's log-probabilities, which
 chat completions don't return. The version is pinned in
@@ -239,7 +245,9 @@ large dataset of *independent* prompts,
 
 ## Configuration
 
-Set in [`config.sh`](config.sh); override any of them by exporting before `sbatch`:
+Set in [`config.sh`](config.sh); override any of them with
+`sbatch --export=ALL,VAR=value,...` (not `VAR=value sbatch`, see
+[Bringing your own script](#bringing-your-own-script)):
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -247,7 +255,7 @@ Set in [`config.sh`](config.sh); override any of them by exporting before `sbatc
 | `MODEL_REVISION` | `main` | Branch, tag or SHA; must match what you downloaded (also `--revision`) |
 | `VLLM_SERVER_MAX_MODEL_LEN` | 8192 | Context length (prompt + completion) |
 | `VLLM_SERVER_GPU_MEM_UTIL` | 0.90 | Fraction of GPU memory vLLM takes |
-| `VLLM_SERVER_STARTUP_TIMEOUT` | 1800 | Seconds to wait for `/health` |
+| `VLLM_SERVER_STARTUP_TIMEOUT` | 600 | Seconds to wait for `/health` |
 | `VLLM_SERVER_DRIVER_GRACE` | 60 | Seconds your command gets to exit after `SIGTERM` before it is killed |
 | `VLLM_TOOL_PARSER` | auto | See [Tool calling](#tool-calling) |
 | `VLLM_SERVE_EXTRA_ARGS` | empty | Extra `vllm serve` flags, e.g. `--max-num-seqs 512` |
@@ -260,6 +268,13 @@ With more than one GPU, the server splits the model across all of them
 [model/VRAM table](../workflows/snakemake-vllm/README.md#choosing-a-model-and-gpu).
 Keep `--mem` and `--cpus-per-task` at the documented per-GPU minimums
 multiplied by the number of GPUs.
+
+Measured on one A100 (80 GB) at the default 8192-token context, the server was
+ready after 65–150 s. A 32B model (e.g. `Qwen/Qwen2.5-32B-Instruct`) fits, but
+leaves only ~32k tokens of KV cache, so only about 4 requests run at once
+and the rest queue. For 32B, use `--gres=gpu:a100:2` (with
+`--mem=164G --cpus-per-task=16`) or `--gres=gpu:h100nvl:1`, or lower
+`VLLM_SERVER_MAX_MODEL_LEN` and `--concurrency`.
 
 ## Security
 
@@ -300,7 +315,9 @@ multiplied by the number of GPUs.
 | `one-time setup not done` | Run the setup job (Quick start, step 1). |
 | `... has not been downloaded` | Run `download_model.sh` for that model **and revision** (step 2). |
 | `vLLM server exited during startup` | Read the log tail printed in the job output. Common causes: CUDA out of memory (lower `VLLM_SERVER_MAX_MODEL_LEN`, use a smaller model or more GPUs), a model architecture this vLLM doesn't support, or `libnvrtc.so.13` (torchcodec overlay missing: delete `$VLLM_DIR/pylibs` and re-run setup). |
-| `server not ready after 1800s` | A very large model or slow first-time compilation. Raise `VLLM_SERVER_STARTUP_TIMEOUT`. |
+| `server not ready after 600s` | Usually a hang: read `server.log`. A model much larger than 32B, or on several GPUs, may need a higher `VLLM_SERVER_STARTUP_TIMEOUT`. |
+| A setting you set before `sbatch` was ignored (e.g. `LM_EVAL_LIMIT`, `MODEL`) | Stanage's `SBATCH_EXPORT` stops it reaching the job. Use `sbatch --export=ALL,VAR=value ...` or `--model`. |
+| Download job `OUT_OF_MEMORY` | Use at least `--mem=16G`, as documented. |
 | HTTP 401 from the server | Your client isn't sending `OPENAI_API_KEY`. |
 | HTTP 404 `model does not exist` | Pass `model=$MODEL` exactly (the repo id). |
 | Tool calls come back as plain text | Tool calling is off for this model, or the parser doesn't match. Set `VLLM_TOOL_PARSER` (see [Tool calling](#tool-calling)). |
@@ -308,11 +325,7 @@ multiplied by the number of GPUs.
 
 ## To check on Stanage
 
-These items from the design ([issue #61](https://github.com/rcgsheffield/stanage-llm/issues/61))
-still need measuring on real hardware:
+This item from the design ([issue #61](https://github.com/rcgsheffield/stanage-llm/issues/61))
+still needs measuring on real hardware:
 
-- [ ] `vllm serve` startup time for 7B / 14B / 32B models, to tune
-      `VLLM_SERVER_STARTUP_TIMEOUT` (currently a generous 30 min).
-- [ ] Tool-call parsers with the pinned vLLM version: Qwen2.5 → `hermes`,
-      Llama 3.1 → `llama3_json`.
 - [ ] Throughput of the examples at different `--concurrency` values.

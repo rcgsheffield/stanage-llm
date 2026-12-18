@@ -74,6 +74,6 @@ if (( LM_EVAL )); then
 fi
 
 echo "Setup complete. Next, from the repo root on a login node, download a model:"
-echo "  sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 --wrap=\"bash vllm-server/scripts/download_model.sh\""
+echo "  sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 --wrap=\"bash vllm-server/scripts/download_model.sh\""
 echo "then run a driver script against a job-scoped server:"
 echo "  sbatch vllm-server/run_with_server.sbatch -- python3 vllm-server/examples/multi_turn.py"

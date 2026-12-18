@@ -58,7 +58,7 @@ MODEL_JSON="$(_vllm_model_json "$MODEL" "$MODEL_REVISION")"
 if [[ ! -f "$MODEL_JSON" ]]; then
   echo "ERROR: $MODEL@$MODEL_REVISION has not been downloaded ($MODEL_JSON missing)." >&2
   echo "       GPU jobs load weights offline. From a login node, in the repo root, run:" >&2
-  echo "         sbatch --mem=8G --cpus-per-task=2 --time=02:00:00 --wrap=\"bash vllm-server/scripts/download_model.sh --model $MODEL --revision $MODEL_REVISION\"" >&2
+  echo "         sbatch --mem=16G --cpus-per-task=2 --time=02:00:00 --wrap=\"bash vllm-server/scripts/download_model.sh --model $MODEL --revision $MODEL_REVISION\"" >&2
   exit 1
 fi
 MODEL_SHA="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["sha"])' "$MODEL_JSON")"

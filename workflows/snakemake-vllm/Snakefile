@@ -139,8 +139,8 @@ rule all:
 
 
 # Runs in the CPU controller job, never on a GPU: the GPU jobs then load the
-# pinned commit from $HF_HOME fully offline. HF_TOKEN, if you set one for a
-# gated model, is inherited from your environment and never logged.
+# pinned commit from $HF_HOME fully offline. For a gated model, the token in
+# $HF_HOME/token (see README.md) is read by huggingface_hub and never logged.
 rule download_model:
     output:
         f"{RUN}/model.json",
