@@ -48,7 +48,7 @@ vllm:
   enable_prefix_caching: true
   dtype: auto
 
-# GPU resources per shard job. gpu_type: a100 | h100 | h100nvl.
+# GPU resources per shard job. gpu_type: a100 | h100 | h100nvl | rtx6000.
 # n_gpus > 1 shards one model across GPUs (tensor parallelism) -- only needed
 # for models too big for one GPU's VRAM.
 gpu_type: a100

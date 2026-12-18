@@ -273,7 +273,9 @@ Measured on one A100 (80 GB) at the default 8192-token context, the server was
 ready after 65–150 s. A 32B model (e.g. `Qwen/Qwen2.5-32B-Instruct`) fits, but
 leaves only ~32k tokens of KV cache, so only about 4 requests run at once
 and the rest queue. For 32B, use `--gres=gpu:a100:2` (with
-`--mem=164G --cpus-per-task=16`) or `--gres=gpu:h100nvl:1`, or lower
+`--mem=164G --cpus-per-task=16`), `--gres=gpu:h100nvl:1` (with `--mem=96G
+--cpus-per-task=12`) or `--gres=gpu:rtx6000:1` (with `--mem=100G
+--cpus-per-task=24`), or lower
 `VLLM_SERVER_MAX_MODEL_LEN` and `--concurrency`.
 
 ## Security

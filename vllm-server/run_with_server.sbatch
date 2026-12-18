@@ -14,7 +14,7 @@
 #
 # Everything after `--` is your command. Anything before it is passed to
 # scripts/with_server.sh (--model, --revision). Override sbatch resources on
-# the command line, e.g. `sbatch --time=24:00:00 --gres=gpu:h100:1 ...`.
+# the command line, e.g. `sbatch --time=24:00:00 --gres=gpu:h100:1 --cpus-per-task=12 ...`.
 #
 # Watch it:   squeue --me
 # Output:     /mnt/parscratch/users/$USER/vllm/vllm-server.<jobid>.out
@@ -23,9 +23,9 @@
 #SBATCH --job-name=vllm-server
 #SBATCH --partition=gpu             # single GPU partition on Stanage; GPU type is set by --gres below
 #SBATCH --qos=gpu                   # required for the GPU partitions on Stanage
-#SBATCH --gres=gpu:a100:1           # one A100 (80 GB); or gpu:h100:1 / gpu:h100nvl:1
-#SBATCH --cpus-per-task=8           # documented per-GPU minimum for A100/H100
-#SBATCH --mem=82G                   # documented per-GPU minimum host RAM for A100/H100
+#SBATCH --gres=gpu:a100:1           # one A100 (80 GB); or gpu:h100:1 / gpu:h100nvl:1 / gpu:rtx6000:1
+#SBATCH --cpus-per-task=8           # documented per-GPU minimum for A100 (H100/H100 NVL: 12, RTX PRO 6000: 24)
+#SBATCH --mem=82G                   # documented per-GPU minimum host RAM for A100/H100 (H100 NVL: 96G, RTX PRO 6000: 100G)
 #SBATCH --time=04:00:00             # batch jobs may run up to 96:00:00
 # SIGTERM 2 minutes before the walltime, so the driver can stop cleanly and
 # the server is shut down before SLURM kills the job.
