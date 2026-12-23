@@ -87,9 +87,11 @@ side.
   [`snakemake-vllm`](workflows/snakemake-vllm/README.md) does this for you;
   [`vllm-server`](vllm-server/README.md#scaling-out-with-a-job-array) uses a job
   array.
-- **Don't split too far.** Every job loads the model into GPU memory again. Aim
-  to generate for at least 10 times as long as loading takes, which keeps the
-  overhead below about 10%.
+- **Don't split too far.** Every job starts up and loads the model into GPU
+  memory again. Aim to generate for at least 10 times as long as the rest of the
+  job takes, which keeps the overhead below about 10%. That overhead is the
+  job's elapsed time (from `sacct`) minus its generation time: even a 0.5B model
+  on an A100 took about 45 s, of which loading was 25 s.
 - **Know the limits.** You can use [12 GPUs at
   once](https://docs.hpc.shef.ac.uk/en/latest/stanage/GPUComputingStanage.html).
   [Array indices go up to 1000](https://docs.hpc.shef.ac.uk/en/latest/hpc/scheduler/advanced/advanced_job_submission_and_control.html),

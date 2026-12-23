@@ -187,10 +187,14 @@ job. The token is never written to the logs or results.
 
 ## Tuning
 
-- **`shard_size`**: each GPU job pays the model-load cost once. Use shards of
-  thousands of prompts for real runs, so that each generates for at least 10
-  times as long as the model takes to load. To see both times, run
+- **`shard_size`**: each GPU job pays for start-up and model loading once. Use
+  shards of thousands of prompts for real runs, so that each generates for at
+  least 10 times as long as the rest of its job takes. To see the load and
+  generation times, run
   `grep "model load" /mnt/parscratch/users/$USER/vllm/runs/<run_name>/logs/infer.*.log`.
+  To see how long each whole job took, run `sacct -X --format=JobID,JobName,Elapsed,State`
+  (today's jobs; add `--starttime=YYYY-MM-DD` for older ones). The overhead is
+  the elapsed time minus the generation time.
 - **`runtime_min`**: the walltime each shard asks for. Shorter requests are
   easier to schedule, so set it a little above the time your shards really
   take (see [Reducing queue time](../../README.md#reducing-queue-time)). A failed shard is retried once with double the walltime, capped at
@@ -215,6 +219,9 @@ job. The token is never written to the logs or results.
 
 - **Controller hit its walltime, or a shard failed?** Resubmit the same
   command. Finished shards are kept, and only missing or failed ones run.
+- **Cancelling a run?** `scancel` on the controller job can leave its shard jobs
+  in the queue. Check `squeue --me` and `scancel` those too, especially before
+  resubmitting.
 - **"Directory cannot be locked"** means an earlier controller was killed
   hard. Check `squeue --me` that it has really gone, then run the same
   command once with `--unlock` added, and once more without it.

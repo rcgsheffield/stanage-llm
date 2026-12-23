@@ -22,10 +22,10 @@ model: Qwen/Qwen2.5-0.5B-Instruct
 # SHA and every GPU job uses that SHA, so all shards see identical weights.
 revision: main
 
-# Prompts per GPU job. Each job pays the model-load cost once, so make shards
-# big enough to amortise it (generating for at least 10x the load time; both
-# are in logs/infer.NNNNN.log) but small enough that one shard finishes well
-# inside `runtime_min`.
+# Prompts per GPU job. Each job pays for start-up and model loading once, so
+# make shards big enough to amortise that (generating for at least 10x as long
+# as the rest of the job takes; see README.md, "Tuning") but small enough that
+# one shard finishes well inside `runtime_min`.
 shard_size: 1000
 
 # Optional system prompt prepended to every "prompt"-style record.
