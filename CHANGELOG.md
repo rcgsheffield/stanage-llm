@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0](https://github.com/rcgsheffield/stanage-llm/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* **ollama:** support job arrays and resuming in the batch job ([#79](https://github.com/rcgsheffield/stanage-llm/issues/79)) ([c1c273c](https://github.com/rcgsheffield/stanage-llm/commit/c1c273cf730cea855bd1fb68c60d8142876f7db4))
+* **snakemake-vllm:** run up to 12 shards at once and document queue times ([#80](https://github.com/rcgsheffield/stanage-llm/issues/80)) ([5285751](https://github.com/rcgsheffield/stanage-llm/commit/52857513006bb9f9ba081ff99f28c4bd97ce88d6))
+* support RTX PRO 6000 (rtx6000) GPUs on Stanage ([#76](https://github.com/rcgsheffield/stanage-llm/issues/76)) ([0f035eb](https://github.com/rcgsheffield/stanage-llm/commit/0f035ebef180ea6a22a1a536dd0d75e1fadb9b15))
+
+
+### Bug Fixes
+
+* **deps:** bump container images ([#78](https://github.com/rcgsheffield/stanage-llm/issues/78)) ([a2b383c](https://github.com/rcgsheffield/stanage-llm/commit/a2b383c406e5c08d1235004f52d9189c5615768b))
+
 ## [0.3.0](https://github.com/rcgsheffield/stanage-llm/compare/v0.2.1...v0.3.0) (2026-12-18)
 
 
