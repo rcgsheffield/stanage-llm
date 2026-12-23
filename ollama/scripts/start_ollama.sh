@@ -106,6 +106,10 @@ stop_ollama() { bash "$_STANAGE_ROOT/ollama/scripts/stop_ollama.sh"; }
 # session.
 _start_idle_watchdog() {
   local timeout_s=$(( OLLAMA_IDLE_TIMEOUT * 60 ))
+  # In a job array, one task's SLURM_JOB_ID equals the array's own id, and
+  # `scancel` on that id cancels EVERY task. <array>_<task> names just this one.
+  local job="${SLURM_JOB_ID:-}"
+  [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]] && job="${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
   (
     while kill -0 "$OLLAMA_SERVER_PID" 2>/dev/null; do
       sleep 60
@@ -115,13 +119,13 @@ _start_idle_watchdog() {
       if (( idle >= timeout_s )); then
         {
           echo "==> No Ollama activity for ${OLLAMA_IDLE_TIMEOUT}m -- stopping server."
-          [[ -n "${SLURM_JOB_ID:-}" ]] && echo "==> Cancelling SLURM job $SLURM_JOB_ID to release the GPU."
+          [[ -n "$job" ]] && echo "==> Cancelling SLURM job $job to release the GPU."
         } | tee -a "$OLLAMA_LOG" >&2
         # Only THIS session's server -- never an unscoped pkill, which would
         # also kill your other jobs' servers on a shared node.
         # shellcheck disable=SC2046  # word-splitting the PID list is intended
         kill $(_ollama_session_server_pids "$OLLAMA_STANAGE_TAG") 2>/dev/null
-        [[ -n "${SLURM_JOB_ID:-}" ]] && scancel "$SLURM_JOB_ID"
+        [[ -n "$job" ]] && scancel "$job"
         break
       fi
     done
