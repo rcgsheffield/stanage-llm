@@ -188,12 +188,18 @@ job. The token is never written to the logs or results.
 ## Tuning
 
 - **`shard_size`**: each GPU job pays the model-load cost once. Use shards of
-  thousands of prompts for real runs. Keep each shard comfortably inside
-  `runtime_min`. A failed shard is retried once with double the walltime, capped at
+  thousands of prompts for real runs, so that each generates for at least 10
+  times as long as the model takes to load. To see both times, run
+  `grep "model load" /mnt/parscratch/users/$USER/vllm/runs/<run_name>/logs/infer.*.log`.
+- **`runtime_min`**: the walltime each shard asks for. Shorter requests are
+  easier to schedule, so set it a little above the time your shards really
+  take (see [Reducing queue time](../../README.md#reducing-queue-time)). A failed shard is retried once with double the walltime, capped at
   `runtime_max_min` (default 96 h, the Stanage batch maximum).
-- **Parallelism**: `jobs: 8` in
+- **Parallelism**: `jobs: 12` in
   [`profiles/stanage/config.yaml`](profiles/stanage/config.yaml) caps how many
-  shard jobs are queued at once. It's a shared cluster; raise it with care.
+  shard jobs are queued or running at once. It matches Stanage's limit of 12
+  GPUs per user, so one run can use your whole allowance; add `--jobs 4`, say,
+  to the `sbatch` command to leave some free.
 - **Structured output**: set `json_schema` in `config.yaml` to force every
   response to be valid JSON matching the schema. Useful for classification and
   extraction.

@@ -74,6 +74,35 @@ Every example follows the same conventions:
   sets `SBATCH_EXPORT`, so `VAR=value sbatch ...` or `export VAR` before
   `sbatch` does not reach the job. Use `sbatch --export=ALL,VAR=value ...`.
 
+## Reducing queue time
+
+Large GPU jobs can wait a long time to start. Several smaller ones often finish
+sooner, because the scheduler can fit short jobs into gaps and run them side by
+side.
+
+- **Ask for less.** Prefer one GPU per job and a `--time` a little above what the
+  job really needs (`seff <job-id>` shows what an earlier one used). Keep to the
+  documented per-GPU minimum RAM and CPUs.
+- **Split independent work into several jobs.**
+  [`snakemake-vllm`](workflows/snakemake-vllm/README.md) does this for you;
+  [`vllm-server`](vllm-server/README.md#scaling-out-with-a-job-array) uses a job
+  array.
+- **Don't split too far.** Every job loads the model into GPU memory again. Aim
+  to generate for at least 10 times as long as loading takes, which keeps the
+  overhead below about 10%.
+- **Know the limits.** You can use [12 GPUs at
+  once](https://docs.hpc.shef.ac.uk/en/latest/stanage/GPUComputingStanage.html).
+  [Array indices go up to 1000](https://docs.hpc.shef.ac.uk/en/latest/hpc/scheduler/advanced/advanced_job_submission_and_control.html),
+  and every array task counts towards your limit on submitted jobs. Splitting
+  doesn't reduce your total usage, which still lowers your fair-share priority.
+- **Limit simultaneous starts if loading is slow.** `--array=0-31%4` runs at most
+  four tasks at a time, so fewer jobs read the weights from fastdata at once.
+
+Stanage has no preemptable queue (jobs that start sooner but can be interrupted):
+`scontrol show config | grep Preempt` shows `PreemptMode = OFF`. Adding
+`--requeue` lets a job restart after a node failure, but doesn't make it start
+sooner.
+
 ## Security
 
 The Stanage HPC [filestore documentation](https://docs.hpc.shef.ac.uk/en/latest/hpc/filestore.html#shared-project-directories) states:
