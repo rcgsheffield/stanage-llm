@@ -22,8 +22,9 @@ model: Qwen/Qwen2.5-0.5B-Instruct
 # SHA and every GPU job uses that SHA, so all shards see identical weights.
 revision: main
 
-# Prompts per GPU job. Each job pays the model-load cost once, so make shards
-# big enough to amortise it (thousands for real runs) but small enough that
+# Prompts per GPU job. Each job pays for start-up and model loading once, so
+# make shards big enough to amortise that (generating for at least 10x as long
+# as the rest of the job takes; see README.md, "Tuning") but small enough that
 # one shard finishes well inside `runtime_min`.
 shard_size: 1000
 
@@ -53,6 +54,8 @@ vllm:
 # for models too big for one GPU's VRAM.
 gpu_type: a100
 n_gpus: 1
+# Walltime requested per shard (minutes). Shorter requests are easier to
+# schedule, so set it a little above what your shards really take.
 runtime_min: 120
 # Ceiling for the walltime requested on the retry (minutes). 5760 = 96 h, the
 # Stanage batch maximum; lower it if your partition/queue allows less.

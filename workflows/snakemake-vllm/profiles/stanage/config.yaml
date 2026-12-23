@@ -7,9 +7,10 @@ executor: slurm
 # submitted to SLURM (everything else is a localrule), so a global QoS is safe.
 slurm-qos: gpu
 
-# Max shard jobs queued/running at once. Keeps you a polite neighbour on a
-# shared cluster; raise it if you have many shards and the queue is quiet.
-jobs: 8
+# Max shard jobs queued/running at once. 12 is Stanage's limit on GPUs in use
+# per user, so with n_gpus: 1 more would only wait. Lower it (e.g. `--jobs 4`)
+# to keep some of your allowance free for other work.
+jobs: 12
 
 # Lustre (fastdata) metadata can lag between nodes; wait before declaring a
 # job's output missing.
