@@ -431,6 +431,38 @@ See [`examples/batch_inference.sbatch`](examples/batch_inference.sbatch) for the
 SLURM resource request you'd adapt for larger runs (batch jobs may run up to
 96 hours).
 
+#### Splitting a dataset across several GPUs
+
+Submit a [job array](https://docs.hpc.shef.ac.uk/en/latest/hpc/scheduler/advanced/advanced_job_submission_and_control.html)
+and each task takes every n-th prompt on its own GPU. Several short jobs are
+often easier for the scheduler to place than one long one, so lower `--time`
+to match the smaller share of prompts:
+
+```bash
+sbatch --array=0-3 --time=00:30:00 ollama/examples/batch_inference.sbatch my_prompts.jsonl
+cat /mnt/parscratch/users/$USER/ollama/results.<array-job-id>.*of4.jsonl > results.jsonl
+```
+
+Match results to prompts by `id`: the combined file is not in input order. The
+array must be contiguous (`0-3`, not `0-6:2` or `1,3,5`). Every task loads the
+model again, so don't split so far that loading takes up much of each job; aim
+for at least 10 times as long generating as loading.
+
+#### Resuming an unfinished run
+
+If a node fails, SLURM requeues the job, which carries on where it stopped. To
+be able to resume after running out of time as well, name the run, then submit
+the **same command** again:
+
+```bash
+sbatch --export=ALL,RUN_NAME=exp1 --array=0-3 ollama/examples/batch_inference.sbatch my_prompts.jsonl
+```
+
+Finished prompts are skipped and failed ones are retried. Wait until the
+earlier job has gone from `squeue --me` before resubmitting, keep the same
+`--array` range, and use a new `RUN_NAME` if you change the model or the
+prompts.
+
 ---
 
 ## Troubleshooting
